@@ -40,11 +40,17 @@ export function DateField({
   return (
     <div className="relative" ref={rootRef}>
       {label && <label className="label">{label}</label>}
-      <button type="button" className={`${className} text-left`} onClick={() => setOpen((o) => !o)}>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className={`${className} text-left`}
+        onClick={() => setOpen((o) => !o)}
+      >
         {fmtDate(value)}
       </button>
       {open && (
-        <div className="absolute z-30 mt-1 rounded-xl border border-zinc-200 bg-white p-2 shadow-lg">
+        <div className="absolute z-30 mt-1 rounded-lg border border-line bg-surface p-2 shadow-overlay">
           <DayPicker
             mode="single"
             locale={vi}

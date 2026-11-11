@@ -103,12 +103,16 @@ export function DuplicateEventModal({
       }
     >
       <div className="space-y-3">
-        {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+        {error && (
+          <div role="alert" className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">
+            {error}
+          </div>
+        )}
 
-        <div className="rounded-lg bg-zinc-50 px-3 py-2.5 text-sm">
-          <div className="mb-0.5 text-xs font-semibold uppercase text-zinc-500">Chép từ</div>
+        <div className="rounded-md bg-subtle px-3 py-2.5 text-sm">
+          <div className="mb-0.5 text-xs font-semibold tracking-wide text-ink-muted uppercase">Chép từ</div>
           <div className="font-medium">{eventLabel(source)}</div>
-          <div className="mt-0.5 text-xs text-zinc-500">
+          <div className="mt-0.5 text-xs text-ink-muted">
             {fmtDate(source.event_date)}
             {source.hall && ` · ${source.hall}`}
             {source.time_slot && ` · ${source.time_slot}`}
@@ -122,7 +126,7 @@ export function DuplicateEventModal({
           <DateField className="input" value={date} onChange={setDate} disablePast />
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           <div>
             <label className="label">Sảnh</label>
             <input
@@ -170,23 +174,23 @@ export function DuplicateEventModal({
         />
 
         {adjustmentCount > 0 && (
-          <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-zinc-200 px-3 py-2.5 text-sm">
+          <label className="flex cursor-pointer items-start gap-2 rounded-md border border-line px-3 py-2.5 text-sm hover:bg-subtle">
             <input
               type="checkbox"
-              className="mt-0.5 h-4 w-4 rounded border-zinc-300 accent-brand-600"
+              className="mt-0.5 checkbox"
               checked={copyAdjustments}
               onChange={(e) => setCopyAdjustments(e.target.checked)}
             />
             <span>
               Chép cả {adjustmentCount} điều chỉnh linh động
-              <span className="mt-0.5 block text-xs text-zinc-500">
+              <span className="mt-0.5 block text-xs text-ink-muted">
                 Thường không nên — điều chỉnh gắn với lượng hoa dư của đúng ngày hôm đó.
               </span>
             </span>
           </label>
         )}
 
-        <p className="text-xs leading-relaxed text-zinc-500">
+        <p className="text-xs leading-relaxed text-ink-muted">
           Bản sao giữ nguyên các gói đã gắn cùng những hạng mục bạn đã bỏ chọn hoặc nhân đôi,
           và luôn được tạo ở trạng thái <strong>Dự kiến</strong>.
         </p>

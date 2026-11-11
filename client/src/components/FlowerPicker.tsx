@@ -107,25 +107,25 @@ export default function FlowerPicker({
       />
 
       {open && (
-        <div className="absolute z-40 mt-1 max-h-72 w-full min-w-56 overflow-y-auto rounded-lg border border-zinc-200 bg-white py-1 shadow-lg">
+        <div className="absolute z-40 mt-1 max-h-72 w-full min-w-56 overflow-y-auto rounded-md border border-line bg-surface py-1 shadow-overlay">
           {results.length === 0 && (
-            <div className="px-3 py-2 text-sm text-zinc-500">Không tìm thấy loại hoa nào</div>
+            <div className="px-3 py-2 text-sm text-ink-muted">Không tìm thấy loại hoa nào</div>
           )}
           {results.map((f, i) => (
             <button
               key={f.id}
               type="button"
-              className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm ${
-                i === highlight ? 'bg-brand-50 text-brand-800' : 'hover:bg-zinc-50'
+              className={`flex min-h-9 w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm pointer-coarse:min-h-11 ${
+                i === highlight ? 'bg-brand-50 text-brand-800' : 'hover:bg-subtle'
               }`}
               onMouseEnter={() => setHighlight(i)}
               onClick={() => pick(f)}
             >
               <span className="flex min-w-0 items-center gap-1 truncate">
                 {f.name}
-                {f.needs_review === 1 && <TriangleAlert className="h-3 w-3 shrink-0 text-gold-500" />}
+                {f.needs_review === 1 && <TriangleAlert className="size-3.5 shrink-0 text-gold-600" aria-label="Cần kiểm tra" />}
               </span>
-              <span className="shrink-0 text-[11px] text-zinc-400">
+              <span className="shrink-0 text-xs text-ink-muted">
                 {f.unit} · {CATEGORY_LABEL[f.category]}
               </span>
             </button>

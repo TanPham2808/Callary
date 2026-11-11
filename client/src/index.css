@@ -1,8 +1,13 @@
 @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Work+Sans:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 
+/*
+ * Design token — hướng "Bạc Hà Swiss": phẳng, gọn, mật độ cao, ưu tiên đọc số.
+ * Mọi cặp chữ/nền dưới đây đã đo đạt WCAG AA (≥ 4.5:1) trên nền trắng trừ khi ghi chú khác.
+ * Component và page chỉ dùng tên token (bg-surface, text-ink-muted, …), không viết hex trực tiếp.
+ */
 @theme {
-  /* Bạc Hà (mint) — màu thương hiệu chính, thay cho tím trước đây */
+  /* Bạc Hà (mint) — màu thương hiệu chính */
   --color-brand-50: #eaf7f2;
   --color-brand-100: #d3eee3;
   --color-brand-200: #a9ddc9;
@@ -29,8 +34,39 @@
   --color-gold-700: #745314;
   --color-gold-800: #5c4110;
 
+  /* Bề mặt & đường kẻ */
+  --color-canvas: #f6f7f6; /* nền trang */
+  --color-surface: #ffffff; /* card, bảng, ô nhập */
+  --color-subtle: #f4f5f4; /* đầu bảng, dòng nhóm, nền phụ */
+  --color-line: #e4e4e7; /* viền card, viền ngăn khối */
+  --color-line-soft: #efeff0; /* đường kẻ giữa các dòng */
+  --color-line-strong: #d4d4d8; /* viền ô nhập, nút phụ */
+
+  /* Chữ */
+  --color-ink: #18181b; /* 17.7:1 */
+  --color-ink-muted: #52525b; /* 7.7:1 — chữ phụ, đầu cột */
+  --color-ink-faint: #71717a; /* 4.8:1 — chỉ dùng trên surface/canvas, không dùng trên subtle */
+
+  /* Vai trò */
+  --color-primary: #1f7a63; /* chữ trắng 5.2:1 */
+  --color-primary-hover: #186052; /* chữ trắng 7.4:1 */
+  --color-primary-ink: #186052; /* link / số tích cực trên nền trắng 7.4:1 */
+  --color-danger: #b91c1c; /* 6.5:1 */
+  --color-danger-hover: #991b1b;
+  --color-danger-soft: #fdecec;
+  --color-danger-line: #f5c2c2;
+
+  /* Hai dải màu ca tiệc trên lịch (chỉ là viền trang trí, không phải chữ) */
+  --color-slot-morning: #0284c7;
+  --color-slot-afternoon: #ea580c;
+
   --font-sans: 'Work Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-heading: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  /* Bóng: card gần như phẳng, chỉ lớp nổi (modal, dropdown, toast) mới có bóng rõ */
+  --shadow-raised: 0 1px 2px 0 rgb(24 24 27 / 0.05);
+  --shadow-hover: 0 4px 12px -4px rgb(24 24 27 / 0.12);
+  --shadow-overlay: 0 16px 40px -12px rgb(24 24 27 / 0.3);
 }
 
 @layer base {
@@ -38,11 +74,25 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-zinc-50 text-zinc-900 antialiased;
+    @apply bg-canvas text-ink antialiased;
   }
   /* Be Vietnam Pro cho tiêu đề — đọc dấu tiếng Việt rõ hơn Work Sans ở cỡ lớn */
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     font-family: var(--font-heading);
+  }
+  /* Tailwind v4 để nút có con trỏ mặc định — trả lại bàn tay cho mọi thứ bấm được */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  /* Vòng focus thống nhất khi điều hướng bằng bàn phím (ô nhập có kiểu focus riêng ở .input) */
+  :where(a, button, summary, [tabindex], input[type='checkbox'], input[type='radio']):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
   /* Ẩn mũi tên tăng/giảm của input number để bảng gọn hơn */
   input[type='number']::-webkit-outer-spin-button,
@@ -58,6 +108,7 @@
 /*
  * Tailwind v4 không cho phép `@apply` một class tự định nghĩa, nên các biến thể
  * nút / ô nhập đều liệt kê đầy đủ utility thay vì kế thừa từ `.btn` / `.input`.
+ * Vùng chạm: thiết bị cảm ứng (pointer-coarse) luôn được nâng lên tối thiểu 44px.
  */
 @layer components {
   .btn,
@@ -66,87 +117,152 @@
   .btn-ghost,
   .btn-danger,
   .btn-success {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium
-           transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-10;
+    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium
+           whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50
+           pointer-coarse:min-h-11;
   }
-  .btn-primary {
-    @apply bg-gradient-to-b from-brand-500 to-brand-600 text-white shadow-sm
-           hover:from-brand-600 hover:to-brand-700 hover:shadow-md
-           active:translate-y-px active:shadow-sm;
+  /* btn-success giữ lại cho tương thích, hiển thị như nút chính */
+  .btn-primary,
+  .btn-success {
+    @apply bg-primary text-white shadow-raised hover:bg-primary-hover disabled:hover:bg-primary;
   }
   .btn-secondary {
-    @apply border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50;
+    @apply border border-line-strong bg-surface text-ink hover:bg-subtle;
   }
   .btn-ghost {
-    @apply text-zinc-600 hover:bg-zinc-100;
+    @apply text-ink-muted hover:bg-subtle hover:text-ink;
   }
   .btn-danger {
-    @apply border border-red-200 bg-white text-red-600 hover:bg-red-50;
-  }
-  .btn-success {
-    @apply bg-brand-600 text-white hover:bg-brand-700;
+    @apply border border-danger-line bg-surface text-danger hover:bg-danger-soft;
   }
   .btn-sm {
-    @apply px-2 py-1 text-xs pointer-coarse:min-h-9 pointer-coarse:px-2.5;
+    @apply min-h-8 px-2.5 py-1 text-xs pointer-coarse:min-h-11 pointer-coarse:px-3;
+  }
+  /* Nút chỉ có icon: vuông, kèm aria-label ở nơi dùng */
+  .btn-icon {
+    @apply aspect-square px-0 pointer-coarse:min-w-11;
   }
 
   .input {
-    @apply w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm
-           outline-none transition placeholder:text-zinc-400
-           focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20
-           disabled:bg-zinc-100 disabled:text-zinc-500 pointer-coarse:min-h-10;
+    @apply min-h-9 w-full rounded-md border border-line-strong bg-surface px-3 py-1.5 text-sm text-ink tabular-nums
+           outline-none transition-colors placeholder:text-ink-faint
+           focus:border-primary focus:ring-2 focus:ring-primary/25
+           disabled:bg-subtle disabled:text-ink-faint pointer-coarse:min-h-11;
   }
   .input-sm {
-    @apply px-2 py-1 text-sm pointer-coarse:min-h-9;
+    @apply min-h-8 px-2 py-1 pointer-coarse:min-h-11;
   }
   .label {
-    @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-zinc-500;
+    @apply mb-1 block text-xs font-semibold tracking-wide text-ink-muted uppercase;
+  }
+  .checkbox {
+    @apply size-4 shrink-0 rounded border-line-strong accent-primary;
+  }
+  /* Dòng gợi ý / lỗi ngay dưới ô nhập */
+  .hint {
+    @apply mt-1 text-xs text-ink-faint;
+  }
+  .link {
+    @apply font-medium text-primary-ink underline-offset-2 hover:underline;
+  }
+  .kbd {
+    @apply rounded border border-line-strong bg-surface px-1.5 py-0.5 font-sans text-xs font-medium text-ink-muted;
   }
 
   .card {
-    @apply rounded-xl border border-zinc-200 bg-white
-           shadow-[0_1px_2px_rgba(24,24,27,0.04),0_10px_24px_-18px_rgba(24,24,27,0.16)];
+    @apply rounded-lg border border-line bg-surface shadow-raised;
   }
   .card-interactive {
-    @apply transition-all duration-150 hover:-translate-y-0.5 hover:border-brand-200
-           hover:shadow-[0_16px_32px_-16px_rgba(31,122,99,0.28)];
+    @apply transition-[border-color,box-shadow] duration-150 hover:border-brand-300 hover:shadow-hover;
   }
   .card-head {
-    @apply flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3;
+    @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-3;
   }
   .card-title {
-    @apply text-sm font-semibold text-zinc-800;
+    @apply text-sm font-semibold text-ink;
+  }
+  /* Chú thích nhỏ cạnh tiêu đề card (khoảng ngày, số dòng, …) */
+  .card-meta {
+    @apply text-xs text-ink-faint;
+  }
+  .card-foot {
+    @apply border-t border-line-soft px-4 py-2.5 text-xs leading-relaxed text-ink-faint;
   }
 
   .icon-badge {
-    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-lg [&>svg]:h-5 [&>svg]:w-5;
+    @apply flex size-10 shrink-0 items-center justify-center rounded-md [&>svg]:size-5;
   }
 
+  /* Khung cuộn riêng cho bảng rộng — trang không bao giờ bị cuộn ngang */
+  .table-scroll {
+    @apply overflow-x-auto overscroll-x-contain;
+  }
   .table {
     @apply w-full border-collapse text-sm;
   }
   .table thead th {
-    @apply sticky top-0 z-10 border-b border-zinc-200 bg-zinc-50 px-3 py-2 text-left
-           text-xs font-semibold uppercase tracking-wide text-zinc-500;
+    @apply sticky top-0 z-10 border-b border-line bg-subtle px-3 py-2 text-left text-xs font-semibold
+           tracking-wide whitespace-nowrap text-ink-muted uppercase;
   }
   .table tbody td {
-    @apply border-b border-zinc-100 px-3 py-2 align-middle;
+    @apply border-b border-line-soft px-3 py-2 align-middle;
   }
   .table tbody tr:hover {
-    @apply bg-brand-50/40;
+    @apply bg-brand-50/50;
+  }
+  /* Cột số: căn phải, chữ số đều độ rộng để dễ quét theo cột */
+  .num {
+    @apply text-right whitespace-nowrap tabular-nums;
+  }
+  /* Đơn vị đi kèm con số (cành, bó, …) */
+  .unit {
+    @apply text-xs font-normal text-ink-faint;
+  }
+  /* Dòng tiêu đề nhóm trong bảng (Hoa tươi / Lá / Vật tư) */
+  .table tbody tr.table-group td,
+  .group-label {
+    @apply bg-subtle px-3 py-1.5 text-xs font-semibold tracking-wide text-ink-muted uppercase;
+  }
+  .group-label {
+    @apply sticky top-0 z-[1] border-b border-line-soft px-4;
+  }
+  .table tbody tr.table-group:hover,
+  .table tbody tr.table-subtotal:hover {
+    @apply bg-subtle;
+  }
+  .table tbody tr.table-subtotal td {
+    @apply bg-subtle font-semibold;
   }
 
   .badge {
-    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium;
+    @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap;
+  }
+
+  /* Hộp thông báo trong trang */
+  .alert,
+  .alert-info,
+  .alert-warn,
+  .alert-danger {
+    @apply flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm leading-relaxed [&>svg]:mt-0.5 [&>svg]:size-4
+           [&>svg]:shrink-0;
+  }
+  .alert-info {
+    @apply border-brand-200 bg-brand-50 text-brand-900;
+  }
+  .alert-warn {
+    @apply border-gold-200 bg-gold-50 text-gold-800;
+  }
+  .alert-danger {
+    @apply border-danger-line bg-danger-soft text-danger;
   }
 
   .rdp-root {
-    --rdp-accent-color: var(--color-brand-600);
+    --rdp-accent-color: var(--color-primary);
     --rdp-accent-background-color: var(--color-brand-50);
-    --rdp-today-color: var(--color-brand-600);
-    --rdp-day-width: 2.5rem;
-    --rdp-day-height: 2.5rem;
-    --rdp-day_button-width: 2.375rem;
-    --rdp-day_button-height: 2.375rem;
+    --rdp-today-color: var(--color-primary);
+    --rdp-day-width: 2.75rem;
+    --rdp-day-height: 2.75rem;
+    --rdp-day_button-width: 2.625rem;
+    --rdp-day_button-height: 2.625rem;
   }
 }

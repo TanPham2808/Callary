@@ -59,7 +59,7 @@ export default function Dashboard() {
         }
       />
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
           to="/calendar"
           label="Lịch tiệc 7 ngày tới"
@@ -85,68 +85,69 @@ export default function Dashboard() {
       </div>
 
       {d.counts.needs_review > 0 && (
-        <Link
-          to="/flowers"
-          className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-gold-200 bg-gold-50 px-4 py-3 text-sm text-gold-800 transition hover:bg-gold-100"
-        >
-          <span className="flex items-center gap-1.5">
-            <TriangleAlert className="h-4 w-4 shrink-0" />
-            <strong>{d.counts.needs_review}</strong> loại hoa nhập từ Excel có tên chưa rõ ràng — nên kiểm tra lại.
+        <Link to="/flowers" className="alert-warn mb-5 flex-wrap justify-between transition-colors hover:bg-gold-100">
+          <span className="flex min-w-0 items-start gap-2">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>
+              <strong>{d.counts.needs_review}</strong> loại hoa nhập từ Excel có tên chưa rõ ràng — nên kiểm tra lại.
+            </span>
           </span>
-          <span className="shrink-0 font-medium underline">Kiểm tra ngay →</span>
+          <span className="shrink-0 font-semibold underline underline-offset-2">Kiểm tra ngay →</span>
         </Link>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      {/* min-w-0 cho từng ô lưới để nội dung dài (tên gói) cắt bằng "…" thay vì đẩy tràn trang */}
+      <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
         {/* Lịch tiệc sắp tới */}
-        <div className="card">
+        <section className="card">
           <div className="card-head">
             <h2 className="card-title">Lịch tiệc sắp tới</h2>
-            <span className="text-xs text-zinc-400">
+            <span className="card-meta tabular-nums">
               {fmtDate(d.today)} — {fmtDate(d.until)}
             </span>
           </div>
           {d.upcoming.length === 0 ? (
             <Empty icon={<CalendarDays />}>
               Không có lịch tiệc nào trong 7 ngày tới.{' '}
-              <Link to="/calendar" className="text-brand-600 hover:underline">
+              <Link to="/calendar" className="link">
                 Thêm lịch tiệc
               </Link>
             </Empty>
           ) : (
-            <div className="divide-y divide-zinc-100">
+            <ul className="divide-y divide-line-soft">
               {d.upcoming.map((e) => (
-                <Link key={e.id} to={`/events/${e.id}`} className="block px-4 py-3 transition hover:bg-brand-50/40">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-zinc-900">{eventLabel(e)}</span>
-                        <StatusBadge status={e.status} />
-                      </div>
-                      <div className="mt-0.5 text-xs text-zinc-500">
-                        {fmtDate(e.event_date)}
-                        {e.hall && ` · ${e.hall}`}
-                        {e.time_slot && ` · ${e.time_slot}`}
-                      </div>
+                <li key={e.id}>
+                  <Link
+                    to={`/events/${e.id}`}
+                    className="block px-4 py-3 transition-colors hover:bg-brand-50/50 focus-visible:-outline-offset-2"
+                  >
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="font-semibold text-ink">{eventLabel(e)}</span>
+                      <StatusBadge status={e.status} />
                     </div>
-                  </div>
-                  {e.package_names && (
-                    <p className="mt-1 flex items-center gap-1 truncate text-xs text-zinc-400">
-                      <Gift className="h-3 w-3 shrink-0" />
-                      {e.package_names}
-                    </p>
-                  )}
-                </Link>
+                    <div className="mt-0.5 text-xs text-ink-muted tabular-nums">
+                      {fmtDate(e.event_date)}
+                      {e.hall && ` · ${e.hall}`}
+                      {e.time_slot && ` · ${e.time_slot}`}
+                    </div>
+                    {e.package_names && (
+                      <p className="mt-1 flex min-w-0 items-center gap-1 text-xs text-ink-faint">
+                        <Gift className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{e.package_names}</span>
+                      </p>
+                    )}
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </div>
+        </section>
 
         {/* Hoa cần mua tuần này */}
-        <div className="card">
+        <section className="card overflow-hidden">
           <div className="card-head">
             <h2 className="card-title">Hoa cần mua trong 7 ngày tới</h2>
-            <Link className="text-xs text-brand-600 hover:underline" to={`/reports?from=${d.today}&to=${d.until}`}>
+            <Link className="link text-xs" to={`/reports?from=${d.today}&to=${d.until}`}>
               Xem đầy đủ →
             </Link>
           </div>
@@ -154,49 +155,54 @@ export default function Dashboard() {
             <Empty icon={<CircleCheck />}>Không cần mua thêm hoa nào — tồn kho đã đủ hoặc chưa có lịch tiệc.</Empty>
           ) : (
             <div className="max-h-96 overflow-y-auto">
-              {CATEGORY_ORDER.map((cat) => {
-                const rows = buyRows.filter((r) => r.category === cat)
-                if (!rows.length) return null
-                return (
-                  <div key={cat}>
-                    <div className="sticky top-0 border-b border-zinc-100 bg-zinc-50 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                      {CATEGORY_LABEL[cat]}
-                    </div>
-                    <table className="table">
-                      <tbody>
-                        {rows.map((r) => (
-                          <tr key={r.flower_id}>
-                            <td className="text-sm">{r.name}</td>
-                            <td className="w-20 text-right text-sm tabular-nums text-zinc-400">
-                              {r.stock > 0 && `tồn ${num(r.stock)}`}
-                            </td>
-                            {/* Đây là danh sách đi chợ nên ghi theo đơn vị mua, kèm số theo đơn vị dùng. */}
-                            <td className="w-28 whitespace-nowrap text-right text-sm tabular-nums">
-                              <strong>{num(r.order_qty)}</strong>{' '}
-                              <span className="text-xs text-zinc-400">{r.order_unit}</span>
-                              {r.order_factor > 1 && (
-                                <div className="text-[11px] text-zinc-400">
-                                  = {num(r.to_buy)} {r.unit}
-                                </div>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )
-              })}
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Loại hoa</th>
+                    <th>
+                      <span className="sr-only">Tồn kho</span>
+                    </th>
+                    <th className="w-32 text-right">Cần mua</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {CATEGORY_ORDER.map((cat) => {
+                    const rows = buyRows.filter((r) => r.category === cat)
+                    if (!rows.length) return null
+                    return [
+                      <tr key={`h-${cat}`} className="table-group">
+                        <td colSpan={3}>{CATEGORY_LABEL[cat]}</td>
+                      </tr>,
+                      ...rows.map((r) => (
+                        <tr key={r.flower_id}>
+                          <td>{r.name}</td>
+                          <td className="num text-xs text-ink-faint">{r.stock > 0 && `tồn ${num(r.stock)}`}</td>
+                          {/* Đây là danh sách đi chợ nên ghi theo đơn vị mua, kèm số theo đơn vị dùng. */}
+                          <td className="num">
+                            <strong className="font-semibold">{num(r.order_qty)}</strong>{' '}
+                            <span className="unit">{r.order_unit}</span>
+                            {r.order_factor > 1 && (
+                              <div className="text-xs text-ink-faint">
+                                = {num(r.to_buy)} {r.unit}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      )),
+                    ]
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       {d.stock.length > 0 && (
-        <div className="card mt-5">
+        <section className="card mt-5">
           <div className="card-head">
             <h2 className="card-title">Hoa đang tồn trong kho</h2>
-            <Link className="text-xs text-brand-600 hover:underline" to="/inventory">
+            <Link className="link text-xs" to="/inventory">
               Quản lý kho →
             </Link>
           </div>
@@ -204,24 +210,30 @@ export default function Dashboard() {
             {d.stock.map((s) => (
               <span
                 key={s.flower_id}
-                className="badge bg-brand-50 text-brand-700 ring-1 ring-brand-200"
+                className="badge bg-brand-50 text-brand-800 ring-1 ring-brand-200 ring-inset"
                 title={`Cập nhật ${s.updated_at}`}
               >
                 {s.name}
-                <strong className="ml-0.5">
+                <strong className="ml-0.5 font-semibold tabular-nums">
                   {num(s.quantity)} {s.unit}
                 </strong>
               </span>
             ))}
           </div>
+        </section>
+      )}
+
+      {orderHistory.error && (
+        <div className="mt-5">
+          <ErrorBox error={orderHistory.error} />
         </div>
       )}
 
       {(orderHistory.data ?? []).length > 0 && (
-        <div className="card mt-5">
+        <section className="card mt-5">
           <div className="card-head">
             <h2 className="card-title">Danh sách đã order gần đây</h2>
-            <Link className="text-xs text-brand-600 hover:underline" to="/reports">
+            <Link className="link text-xs" to="/reports">
               Xem báo cáo →
             </Link>
           </div>
@@ -230,7 +242,7 @@ export default function Dashboard() {
               <Link
                 key={`${b.range_from}_${b.range_to}`}
                 to={`/reports?from=${b.range_from}&to=${b.range_to}`}
-                className="badge bg-brand-50 text-brand-700 ring-1 ring-brand-200 transition hover:bg-brand-100"
+                className="badge min-h-8 bg-surface text-ink-muted tabular-nums ring-1 ring-line-strong ring-inset transition-colors hover:bg-brand-50 hover:text-brand-800 hover:ring-brand-200 pointer-coarse:min-h-11"
                 title={`Đã đặt lúc ${fmtDateTime(b.ordered_at)}`}
               >
                 {fmtDate(b.range_from)}
@@ -238,7 +250,7 @@ export default function Dashboard() {
               </Link>
             ))}
           </div>
-        </div>
+        </section>
       )}
     </>
   )

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Gift, Leaf, Trash2, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, Copy, Gift, Leaf, Trash2, TriangleAlert } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, qs } from '../lib/api'
@@ -136,26 +136,30 @@ export default function EventDetail() {
   return (
     <>
       <div className="mb-3 text-sm">
-        <Link to="/calendar" className="text-brand-600 hover:underline">
-          ← Lịch tiệc
+        <Link to="/calendar" className="link inline-flex items-center gap-1">
+          <ChevronLeft className="size-4" aria-hidden="true" />
+          Lịch tiệc
         </Link>
       </div>
 
       <PageHeader
         title={eventLabel(ev)}
         subtitle={
-          <span className="flex flex-wrap items-center gap-2">
-            {fmtDateLong(ev.event_date)}
-            {ev.hall && <>· {ev.hall}</>}
-            {ev.time_slot && <>· {ev.time_slot}</>}
-            {ev.table_count ? <>· {ev.table_count} bàn</> : null}
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+            {/* Gom phần chữ vào một span để dấu "·" có khoảng trắng hai bên */}
+            <span>
+              {fmtDateLong(ev.event_date)}
+              {ev.hall && <> · {ev.hall}</>}
+              {ev.time_slot && <> · {ev.time_slot}</>}
+              {ev.table_count ? <> · {ev.table_count} bàn</> : null}
+            </span>
             <StatusBadge status={ev.status} />
           </span>
         }
         actions={
           <>
             <button className="btn-secondary" onClick={() => setDuplicating(ev)}>
-              <Copy className="h-4 w-4" /> Copy
+              <Copy className="size-4" /> Copy
             </button>
             <ConfirmButton
               className="btn-danger"
@@ -175,23 +179,27 @@ export default function EventDetail() {
       )}
 
       {ev.has_per_table === 1 && !ev.table_count && (
-        <div className="mb-5 flex items-center gap-1.5 rounded-xl border border-gold-200 bg-gold-50 px-4 py-3 text-sm text-gold-800">
-          <TriangleAlert className="h-4 w-4 shrink-0" />
-          Gói đã gắn có định lượng <strong>tính theo số bàn</strong> nhưng lịch tiệc chưa nhập số bàn — các dòng đó
-          đang được tính là 0. Nhập số bàn ở phần Thông tin lịch tiệc bên dưới.
+        <div role="alert" className="alert-warn mb-5">
+          <TriangleAlert aria-hidden="true" />
+          <p>
+            Gói đã gắn có định lượng <strong>tính theo số bàn</strong> nhưng lịch tiệc chưa nhập số bàn — các dòng đó
+            đang được tính là 0. Nhập số bàn ở phần Thông tin lịch tiệc bên dưới.
+          </p>
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
-        <div className="space-y-5">
+      {/* min-w-0: cột trái co lại được, bảng/ô dài cuộn trong khung riêng thay vì đẩy tràn trang */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-5">
           {/* Thông tin chung */}
-          <div className="card">
+          <section className="card">
             <div className="card-head">
               <h2 className="card-title">Thông tin lịch tiệc</h2>
             </div>
+            {/* Mỗi ô bọc trong <label> để nhãn gắn với ô nhập (bấm nhãn là focus ô) */}
             <div className="grid gap-4 px-4 py-4 sm:grid-cols-2 xl:grid-cols-3">
-              <div>
-                <label className="label">Số bàn tiệc</label>
+              <label className="block">
+                <span className="label">Số bàn tiệc</span>
                 <InlineInput
                   type="number"
                   min={0}
@@ -203,9 +211,9 @@ export default function EventDetail() {
                     updateEvent.mutate({ table_count: v.trim() === '' ? null : Number(v) || 0 })
                   }
                 />
-              </div>
+              </label>
               <div>
-                <label className="label">Ngày tổ chức</label>
+                <span className="label">Ngày tổ chức</span>
                 <DateField
                   className="input"
                   value={ev.event_date}
@@ -213,13 +221,13 @@ export default function EventDetail() {
                   disablePast
                 />
                 {isEventPast && (
-                  <p className="mt-1 text-[11px] text-zinc-500">
+                  <p className="hint">
                     Tiệc đã diễn ra. Muốn xếp lại vào ngày mới thì bấm <strong>Copy</strong>.
                   </p>
                 )}
               </div>
-              <div>
-                <label className="label">Trạng thái</label>
+              <label className="block">
+                <span className="label">Trạng thái</span>
                 <select
                   className="input"
                   value={ev.status}
@@ -231,18 +239,18 @@ export default function EventDetail() {
                     </option>
                   ))}
                 </select>
-              </div>
-              <div>
-                <label className="label">Sảnh</label>
+              </label>
+              <label className="block">
+                <span className="label">Sảnh</span>
                 <InlineInput
                   className="input"
                   value={ev.hall ?? ''}
                   placeholder="VD: Lầu 2"
                   onCommit={(v) => updateEvent.mutate({ hall: v.trim() || null })}
                 />
-              </div>
-              <div>
-                <label className="label">Tiệc buổi</label>
+              </label>
+              <label className="block">
+                <span className="label">Tiệc buổi</span>
                 <select
                   className="input"
                   value={ev.time_slot ?? ''}
@@ -255,24 +263,27 @@ export default function EventDetail() {
                     </option>
                   ))}
                 </select>
-              </div>
-              <div className="sm:col-span-2 xl:col-span-1">
-                <label className="label">Ghi chú</label>
+              </label>
+              <label className="block sm:col-span-2 xl:col-span-1">
+                <span className="label">Ghi chú</span>
                 <InlineInput
                   className="input"
                   value={ev.note ?? ''}
                   placeholder="Yêu cầu riêng của khách…"
                   onCommit={(v) => updateEvent.mutate({ note: v.trim() || null })}
                 />
-              </div>
+              </label>
             </div>
             {settings.data && (
-              <div className="flex flex-wrap gap-1.5 border-t border-zinc-100 px-4 py-2.5 text-xs">
-                <span className="text-zinc-400">Sảnh nhanh:</span>
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-line-soft px-4 py-2.5 text-xs">
+                <span className="text-ink-faint">Sảnh nhanh:</span>
                 {settings.data.halls.map((h) => (
                   <button
                     key={h}
-                    className={`rounded px-1.5 py-0.5 ${ev.hall === h ? 'bg-brand-100 text-brand-700' : 'text-zinc-500 hover:bg-zinc-100'}`}
+                    aria-pressed={ev.hall === h}
+                    className={`min-h-8 rounded-md px-2.5 font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3 ${
+                      ev.hall === h ? 'bg-brand-100 text-brand-800' : 'text-ink-muted hover:bg-subtle hover:text-ink'
+                    }`}
                     onClick={() => updateEvent.mutate({ hall: h })}
                   >
                     {h}
@@ -280,20 +291,21 @@ export default function EventDetail() {
                 ))}
               </div>
             )}
-          </div>
+          </section>
 
           {/* Gói trang trí */}
-          <div className="card">
+          <section className="card">
             <div className="card-head">
               <h2 className="card-title">Gói trang trí đã gắn</h2>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {(ev.packages ?? []).length > 0 && (
-                  <span className="text-sm font-semibold text-brand-700">
+                  <span className="text-sm font-semibold text-primary-ink tabular-nums">
                     Tổng: {money((ev.packages ?? []).reduce((s, ep) => s + (ep.estimated_amount ?? 0), 0))}
                   </span>
                 )}
                 <select
-                  className="input input-sm max-w-52"
+                  aria-label="Thêm gói trang trí"
+                  className="input input-sm w-auto max-w-56"
                   value=""
                   onChange={(e) => e.target.value && addPackage.mutate(Number(e.target.value))}
                 >
@@ -309,28 +321,34 @@ export default function EventDetail() {
               </div>
             </div>
 
+            {packages.error && (
+              <div className="px-4 pt-3">
+                <ErrorBox error={packages.error} />
+              </div>
+            )}
+
             {(ev.packages ?? []).length === 0 && (
               <Empty icon={<Gift />}>Chưa gắn gói trang trí nào. Chọn một gói ở ô phía trên.</Empty>
             )}
 
-            <div className="divide-y divide-zinc-100">
+            <div className="divide-y divide-line-soft">
               {(ev.packages ?? []).map((ep) => (
                 <div key={ep.id} className="px-4 py-3">
-                  <div className="mb-2 flex flex-wrap items-center gap-3">
-                    <h3 className="font-semibold text-zinc-900">{ep.package_name}</h3>
-                    <span className="text-sm font-medium text-zinc-600">{money(ep.estimated_amount)}</span>
-                    <Link className="text-xs text-brand-600 hover:underline" to={`/packages/${ep.package_id}`}>
+                  <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h3 className="font-semibold text-ink">{ep.package_name}</h3>
+                    <span className="text-sm font-medium text-ink-muted tabular-nums">{money(ep.estimated_amount)}</span>
+                    <Link className="btn-ghost btn-sm text-primary-ink" to={`/packages/${ep.package_id}`}>
                       Xem định lượng gói
                     </Link>
                     <button
-                      className="text-xs text-zinc-500 hover:text-brand-600 hover:underline"
+                      className="btn-ghost btn-sm"
                       title="Cập nhật danh sách hạng mục theo gói gốc (nếu gói vừa được thêm/sửa hạng mục)"
                       onClick={() => resync.mutate(ep.id)}
                     >
                       Đồng bộ hạng mục
                     </button>
                     <ConfirmButton
-                      className="btn-ghost btn-sm ml-auto text-red-600"
+                      className="btn-ghost btn-sm ml-auto text-danger hover:bg-danger-soft hover:text-danger"
                       message={`Gỡ gói "${ep.package_name}" khỏi lịch tiệc?`}
                       onConfirm={() => removePackage.mutate(ep.id)}
                     >
@@ -338,36 +356,39 @@ export default function EventDetail() {
                     </ConfirmButton>
                   </div>
 
-                  <div className="grid items-start gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
+                  <div className="grid items-start gap-1.5 sm:grid-cols-2 2xl:grid-cols-3">
                     {(ep.items ?? []).map((item) => {
                       const flowers = item.flowers ?? []
                       const kept = flowers.filter((f) => !f.is_excluded).length
                       const badgeTone =
                         kept === flowers.length
-                          ? 'bg-zinc-100 text-zinc-500 enabled:hover:bg-zinc-200'
+                          ? 'bg-subtle text-ink-muted enabled:hover:bg-line'
                           : kept === 0
-                            ? 'bg-red-100 text-red-700 enabled:hover:bg-red-200'
-                            : 'bg-amber-100 text-amber-800 enabled:hover:bg-amber-200'
+                            ? 'bg-danger-soft text-danger enabled:hover:bg-danger-line'
+                            : 'bg-gold-100 text-gold-800 enabled:hover:bg-gold-200'
                       return (
                         <div
                           key={item.id}
-                          className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-sm transition
-                                      ${item.is_included ? 'border-zinc-200 bg-white' : 'border-zinc-100 bg-zinc-50 text-zinc-400'}`}
+                          className={`flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm transition-colors
+                                      ${item.is_included ? 'border-line bg-surface' : 'border-line-soft bg-subtle text-ink-faint'}`}
                         >
-                          <input
-                            type="checkbox"
-                            className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-brand-600"
-                            checked={item.is_included === 1}
-                            onChange={(e) =>
-                              updateItem.mutate({ epiId: item.id, patch: { is_included: e.target.checked } })
-                            }
-                          />
-                          <span className="flex-1 truncate" title={item.name_snapshot}>
-                            {item.name_snapshot}
-                          </span>
+                          {/* Bọc ô tick và tên trong label để bấm vào tên cũng tick được — vùng chạm lớn hơn */}
+                          <label className="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 pointer-coarse:min-h-11">
+                            <input
+                              type="checkbox"
+                              className="checkbox"
+                              checked={item.is_included === 1}
+                              onChange={(e) =>
+                                updateItem.mutate({ epiId: item.id, patch: { is_included: e.target.checked } })
+                              }
+                            />
+                            <span className="truncate" title={item.name_snapshot}>
+                              {item.name_snapshot}
+                            </span>
+                          </label>
                           {flowers.length > 0 && (
                             <button
-                              className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-medium tabular-nums transition disabled:cursor-default disabled:opacity-50 ${badgeTone}`}
+                              className={`min-h-7 shrink-0 rounded-md px-2 text-xs font-semibold tabular-nums transition-colors disabled:cursor-default disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${badgeTone}`}
                               title="Chọn / bỏ từng loại hoa của hạng mục này"
                               disabled={item.is_included === 0}
                               onClick={() => setFlowersOfItem(item.id)}
@@ -379,7 +400,7 @@ export default function EventDetail() {
                             type="number"
                             min={0}
                             step={1}
-                            className="input input-sm w-14 shrink-0 text-right"
+                            className="input input-sm w-16 shrink-0 text-right"
                             value={item.quantity}
                             disabled={item.is_included === 0}
                             onCommit={(v) => updateItem.mutate({ epiId: item.id, patch: { quantity: Number(v) || 0 } })}
@@ -388,13 +409,13 @@ export default function EventDetail() {
                       )
                     })}
                     {(ep.items ?? []).length === 0 && (
-                      <p className="text-sm text-zinc-400">Gói này chưa có hạng mục nào.</p>
+                      <p className="text-sm text-ink-faint">Gói này chưa có hạng mục nào.</p>
                     )}
                   </div>
                 </div>
               ))}
             </div>
-          </div>
+          </section>
 
           {/* Điều chỉnh linh động */}
           <AdjustmentsCard event={ev} onChanged={refresh} onError={onError} />
@@ -402,7 +423,7 @@ export default function EventDetail() {
 
         {/* Panel tổng hợp */}
         <aside className="lg:sticky lg:top-5 lg:self-start">
-          <RequirementPanel data={requirement.data} loading={requirement.isFetching} />
+          <RequirementPanel data={requirement.data} loading={requirement.isFetching} error={requirement.error} />
         </aside>
       </div>
 
@@ -585,14 +606,14 @@ function AdjustmentsCard({
   const canBulkSubtract = (pkgPreview ?? []).some((r) => Number(r.qty) > 0)
 
   return (
-    <div className="card">
+    <section className="card">
       <div className="card-head">
         <h2 className="card-title">Điều chỉnh linh động</h2>
-        <span className="text-xs text-zinc-400">Cộng thêm hoặc bớt so với định lượng chuẩn</span>
+        <span className="card-meta">Cộng thêm hoặc bớt so với định lượng chuẩn</span>
       </div>
 
       {rows.length > 0 && (
-        <div className="overflow-x-auto">
+        <div className="table-scroll">
         <table className="table min-w-[480px]">
           <thead>
             <tr>
@@ -611,12 +632,11 @@ function AdjustmentsCard({
                     <InlineInput
                       type="number"
                       step={0.5}
-                      className={`input input-sm w-20 text-right font-semibold ${a.delta >= 0 ? 'text-brand-700' : 'text-red-600'
-                        }`}
+                      className={`input input-sm w-20 text-right font-semibold ${a.delta >= 0 ? 'text-primary-ink' : 'text-danger'}`}
                       value={a.delta}
                       onCommit={(v) => update.mutate({ adjId: a.id, patch: { delta: Number(v) || 0 } })}
                     />
-                    <span className="text-xs text-zinc-400">{a.flower_unit}</span>
+                    <span className="unit">{a.flower_unit}</span>
                   </div>
                 </td>
                 <td>
@@ -629,11 +649,11 @@ function AdjustmentsCard({
                 </td>
                 <td className="text-right">
                   <button
-                    className="btn-ghost btn-sm text-red-600"
+                    className="btn-ghost btn-sm btn-icon text-danger hover:bg-danger-soft hover:text-danger"
                     onClick={() => remove.mutate(a.id)}
                     aria-label="Xóa"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="size-4" />
                   </button>
                 </td>
               </tr>
@@ -643,25 +663,27 @@ function AdjustmentsCard({
         </div>
       )}
 
-      <div className="flex gap-1 border-t border-zinc-100 px-4 pt-3">
-        <button
-          className={`btn-sm rounded-full px-3 ${mode === 'delta' ? 'btn-primary' : 'btn-ghost'}`}
-          onClick={() => setMode('delta')}
-        >
-          Cộng / Trừ
-        </button>
-        <button
-          className={`btn-sm rounded-full px-3 ${mode === 'replace' ? 'btn-primary' : 'btn-ghost'}`}
-          onClick={() => setMode('replace')}
-        >
-          Thay thế
-        </button>
-        <button
-          className={`btn-sm rounded-full px-3 ${mode === 'package' ? 'btn-primary' : 'btn-ghost'}`}
-          onClick={() => setMode('package')}
-        >
-          Trừ theo gói
-        </button>
+      <div className="border-t border-line-soft px-4 pt-3">
+        <div className="inline-flex flex-wrap gap-0.5 rounded-md border border-line bg-subtle p-0.5">
+          {(
+            [
+              ['delta', 'Cộng / Trừ'],
+              ['replace', 'Thay thế'],
+              ['package', 'Trừ theo gói'],
+            ] as const
+          ).map(([m, label]) => (
+            <button
+              key={m}
+              aria-pressed={mode === m}
+              className={`min-h-8 rounded px-3 text-xs font-medium transition-colors pointer-coarse:min-h-11 ${
+                mode === m ? 'bg-surface text-ink shadow-raised' : 'text-ink-muted hover:text-ink'
+              }`}
+              onClick={() => setMode(m)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {mode === 'package' ? (
@@ -700,7 +722,7 @@ function AdjustmentsCard({
               />
             </div>
             <button
-              className="btn-ghost btn-sm"
+              className="btn-secondary btn-sm"
               disabled={pkgId === null || pkgDetail.isFetching}
               onClick={buildPackagePreview}
             >
@@ -719,7 +741,7 @@ function AdjustmentsCard({
 
           {pkgPreview && (
             <div className="px-4 pb-3">
-              <div className="overflow-x-auto rounded-lg border border-zinc-200">
+              <div className="table-scroll rounded-md border border-line">
                 <table className="table min-w-[420px]">
                   <thead>
                     <tr>
@@ -745,23 +767,23 @@ function AdjustmentsCard({
                                 setPkgPreview((prev) => prev!.map((row, idx) => (idx === i ? { ...row, qty: v } : row)))
                               }}
                             />
-                            <span className="text-xs text-zinc-400">{r.unit}</span>
+                            <span className="unit">{r.unit}</span>
                           </div>
                         </td>
                         <td className="text-right">
                           <button
-                            className="btn-ghost btn-sm text-red-600"
+                            className="btn-ghost btn-sm btn-icon text-danger hover:bg-danger-soft hover:text-danger"
                             onClick={() => setPkgPreview((prev) => prev!.filter((_, idx) => idx !== i))}
                             aria-label="Bỏ dòng"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="size-4" />
                           </button>
                         </td>
                       </tr>
                     ))}
                     {pkgPreview.length === 0 && (
                       <tr>
-                        <td colSpan={3} className="py-3 text-center text-xs text-zinc-400">
+                        <td colSpan={3} className="py-3 text-center text-xs text-ink-faint">
                           Không có hoa nào để trừ (đã bỏ hết dòng, hoặc gói không có định lượng phù hợp)
                         </td>
                       </tr>
@@ -851,23 +873,46 @@ function AdjustmentsCard({
           </button>
         </div>
       )}
-    </div>
+    </section>
   )
 }
 
 /* ------------------------- Panel tổng hợp hoa --------------------------- */
 
-function RequirementPanel({ data, loading }: { data?: RequirementResult; loading: boolean }) {
-  if (!data) return <div className="card">{loading ? <Loading /> : null}</div>
+function RequirementPanel({
+  data,
+  loading,
+  error,
+}: {
+  data?: RequirementResult
+  loading: boolean
+  error?: unknown
+}) {
+  if (!data)
+    return (
+      <div className="card">
+        {error ? (
+          <div className="p-4">
+            <ErrorBox error={error} />
+          </div>
+        ) : loading ? (
+          <Loading />
+        ) : null}
+      </div>
+    )
 
   // Đơn giá tính theo đơn vị mua nên phải chia hệ số quy đổi (40 cành ÷ 12 × giá bịch).
   const total = data.rows.reduce((s, r) => s + (r.need / r.order_factor) * r.price, 0)
 
   return (
-    <div className="card">
+    <section className="card overflow-hidden">
       <div className="card-head">
         <h2 className="card-title">Tổng hợp hoa của lịch tiệc</h2>
-        {loading && <span className="text-xs text-zinc-400">đang tính…</span>}
+        {loading && (
+          <span role="status" className="card-meta">
+            đang tính…
+          </span>
+        )}
       </div>
 
       {data.rows.length === 0 ? (
@@ -879,29 +924,27 @@ function RequirementPanel({ data, loading }: { data?: RequirementResult; loading
             if (!rows.length) return null
             return (
               <div key={cat}>
-                <div className="sticky top-0 border-b border-zinc-100 bg-zinc-50 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                  {CATEGORY_LABEL[cat]}
-                </div>
+                <div className="group-label">{CATEGORY_LABEL[cat]}</div>
                 <table className="table">
                   <tbody>
                     {rows.map((r) => (
                       <tr key={r.flower_id}>
-                        <td className="text-sm">
+                        <td>
                           {r.name}
                           {r.adjustment !== 0 && (
                             <span
-                              className={`ml-1.5 text-[11px] ${r.adjustment > 0 ? 'text-brand-600' : 'text-red-500'}`}
+                              className={`ml-1.5 text-xs font-medium tabular-nums ${r.adjustment > 0 ? 'text-primary-ink' : 'text-danger'}`}
                             >
                               ({signed(r.adjustment)})
                             </span>
                           )}
                         </td>
-                        <td className="w-28 whitespace-nowrap text-right text-sm tabular-nums">
+                        <td className="num w-28">
                           <div>
-                            <strong>{num(r.need)}</strong> <span className="text-xs text-zinc-400">{r.unit}</span>
+                            <strong className="font-semibold">{num(r.need)}</strong> <span className="unit">{r.unit}</span>
                           </div>
                           {r.order_factor > 1 && (
-                            <div className="text-[11px] text-zinc-400">
+                            <div className="text-xs text-ink-faint">
                               ≈ {num(r.need / r.order_factor)} {r.order_unit}
                             </div>
                           )}
@@ -917,18 +960,18 @@ function RequirementPanel({ data, loading }: { data?: RequirementResult; loading
       )}
 
       {total > 0 && (
-        <div className="flex items-center justify-between border-t border-zinc-200 px-4 py-3 text-sm">
-          <span className="text-zinc-500">Ước tính chi phí hoa</span>
-          <strong className="text-brand-700">{money(total)}</strong>
+        <div className="flex items-center justify-between gap-3 border-t border-line bg-brand-50 px-4 py-3 text-sm">
+          <span className="text-brand-800">Ước tính chi phí hoa</span>
+          <strong className="font-bold text-brand-800 tabular-nums">{money(total)}</strong>
         </div>
       )}
-      <p className="border-t border-zinc-100 px-4 py-2.5 text-[11px] leading-relaxed text-zinc-500">
+      <p className="card-foot">
         Con số ở đây là nhu cầu của riêng lịch tiệc, chưa trừ tồn kho. Xem{' '}
-        <Link to="/reports" className="text-brand-600 hover:underline">
+        <Link to="/reports" className="link">
           Báo cáo
         </Link>{' '}
         để biết số cần mua thực tế.
       </p>
-    </div>
+    </section>
   )
 }

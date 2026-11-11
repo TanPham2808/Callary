@@ -40,8 +40,9 @@ export default function ChangePassword() {
       <form onSubmit={onSubmit} className="card max-w-md p-6">
         <div className="space-y-3">
           <div>
-            <label className="mb-1 block text-sm font-medium text-zinc-700">Mật khẩu hiện tại</label>
+            <label htmlFor="cp-current" className="mb-1 block text-sm font-medium text-ink">Mật khẩu hiện tại</label>
             <input
+              id="cp-current"
               type="password"
               className="input"
               autoFocus
@@ -51,8 +52,9 @@ export default function ChangePassword() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-zinc-700">Mật khẩu mới</label>
+            <label htmlFor="cp-new" className="mb-1 block text-sm font-medium text-ink">Mật khẩu mới</label>
             <input
+              id="cp-new"
               type="password"
               className="input"
               autoComplete="new-password"
@@ -61,8 +63,9 @@ export default function ChangePassword() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-zinc-700">Nhập lại mật khẩu mới</label>
+            <label htmlFor="cp-confirm" className="mb-1 block text-sm font-medium text-ink">Nhập lại mật khẩu mới</label>
             <input
+              id="cp-confirm"
               type="password"
               className="input"
               autoComplete="new-password"
@@ -73,7 +76,7 @@ export default function ChangePassword() {
         </div>
 
         {error && (
-          <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <div role="alert" className="mt-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">
             {error}
           </div>
         )}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Clock, Package, Plus, Trash2 } from 'lucide-react'
+import { Clock, Info, Package, Plus, Trash2 } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, qs } from '../lib/api'
 import { fmtDateTime, money, signed, today } from '../lib/format'
@@ -96,7 +96,7 @@ export default function Inventory() {
         actions={
           <>
             <button className="btn-primary" onClick={() => setLeftoverOpen(true)}>
-              <Plus className="h-4 w-4" /> Ghi nhận hoa dư
+              <Plus className="size-4" /> Ghi nhận hoa dư
             </button>
             <ConfirmButton
               className="btn-secondary"
@@ -109,28 +109,32 @@ export default function Inventory() {
         }
       />
 
-      <div className="rounded-xl border border-brand-200 bg-brand-50/60 px-4 py-3 text-sm leading-relaxed text-brand-900">
-        Hoa ghi nhận ở đây sẽ được <strong>tự động trừ vào số cần mua</strong> trong trang Báo cáo:
-        <span className="ml-1 rounded bg-white/70 px-1.5 py-0.5 font-mono text-xs">
-          Cần mua = Nhu cầu − Tồn kho
-        </span>
+      <div className="alert-info">
+        <Info aria-hidden="true" />
+        <p>
+          Hoa ghi nhận ở đây sẽ được <strong>tự động trừ vào số cần mua</strong> trong trang Báo cáo:
+          <span className="ml-1 rounded bg-surface/70 px-1.5 py-0.5 font-mono text-xs whitespace-nowrap">
+            Cần mua = Nhu cầu − Tồn kho
+          </span>
+        </p>
       </div>
 
-      <div className="mt-4 grid gap-5 lg:grid-cols-[1fr_24rem]">
-        <div className="card overflow-hidden">
+      <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <section className="card min-w-0 overflow-hidden">
           <div className="card-head">
             <h2 className="card-title">Tồn kho hiện tại</h2>
             <div className="flex flex-wrap items-center gap-3">
               <input
-                className="input input-sm max-w-48"
+                aria-label="Tìm loại hoa"
+                className="input input-sm w-48"
                 placeholder="Tìm loại hoa…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-600">
+              <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm text-ink-muted pointer-coarse:min-h-11">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 rounded border-zinc-300 accent-brand-600"
+                  className="checkbox"
                   checked={showAll}
                   onChange={(e) => setShowAll(e.target.checked)}
                 />
@@ -140,7 +144,11 @@ export default function Inventory() {
           </div>
 
           {stock.isLoading && <Loading />}
-          {stock.error && <ErrorBox error={stock.error} />}
+          {stock.error && (
+            <div className="p-4">
+              <ErrorBox error={stock.error} />
+            </div>
+          )}
 
           {stock.data && rows.length === 0 && (
             <Empty icon={<Package />}>
@@ -167,15 +175,15 @@ export default function Inventory() {
                     const catRows = rows.filter((r) => r.category === cat)
                     if (!catRows.length) return null
                     return [
-                      <tr key={`h-${cat}`} className="bg-zinc-50/80">
-                        <td colSpan={5} className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+                      <tr key={`h-${cat}`} className="table-group">
+                        <td colSpan={5}>
                           {CATEGORY_LABEL[cat]}
                         </td>
                       </tr>,
                       ...catRows.map((r) => (
                         <tr key={r.flower_id}>
                           <td className="font-medium">{r.name}</td>
-                          <td className="text-xs text-zinc-500">{CATEGORY_LABEL[r.category]}</td>
+                          <td className="text-xs text-ink-muted">{CATEGORY_LABEL[r.category]}</td>
                           <td className="text-right">
                             <div className="flex items-center justify-end gap-1">
                               <InlineInput
@@ -188,13 +196,13 @@ export default function Inventory() {
                                   setQuantity.mutate({ flowerId: r.flower_id, quantity: Math.max(0, Number(v) || 0) })
                                 }
                               />
-                              <span className="w-10 text-left text-xs text-zinc-400">{r.unit}</span>
+                              <span className="unit w-10 text-left">{r.unit}</span>
                             </div>
                           </td>
-                          <td className="text-right tabular-nums text-zinc-600">
+                          <td className="num text-ink-muted">
                             {r.price ? money(stockValue(r)) : '—'}
                           </td>
-                          <td className="text-xs text-zinc-400">{fmtDateTime(r.updated_at)}</td>
+                          <td className="text-xs whitespace-nowrap text-ink-faint tabular-nums">{fmtDateTime(r.updated_at)}</td>
                         </tr>
                       )),
                     ]
@@ -203,37 +211,43 @@ export default function Inventory() {
               </table>
             </div>
           )}
-        </div>
+        </section>
 
-        <aside>
-          <div className="card">
+        <aside className="min-w-0">
+          <section className="card">
             <div className="card-head">
               <h2 className="card-title">Lịch sử biến động</h2>
-              <span className="text-xs text-zinc-400">{moves.data?.length ?? 0} bản ghi gần nhất</span>
+              <span className="card-meta tabular-nums">{moves.data?.length ?? 0} bản ghi gần nhất</span>
             </div>
             {moves.isLoading && <Loading />}
-            {(moves.data ?? []).length === 0 && !moves.isLoading && (
+            {/* Lỗi tải phải hiện là lỗi, không được hiện nhầm thành "chưa có biến động" */}
+            {moves.error && (
+              <div className="p-4">
+                <ErrorBox error={moves.error} />
+              </div>
+            )}
+            {(moves.data ?? []).length === 0 && !moves.isLoading && !moves.error && (
               <Empty icon={<Clock />}>Chưa có biến động nào.</Empty>
             )}
-            <div className="max-h-[65vh] divide-y divide-zinc-100 overflow-y-auto">
+            <div className="max-h-[65vh] divide-y divide-line-soft overflow-y-auto">
               {(moves.data ?? []).map((m) => (
                 <div key={m.id} className="px-4 py-2.5 text-sm">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-medium text-zinc-800">{m.flower_name}</span>
-                    <span className={`font-semibold tabular-nums ${m.delta >= 0 ? 'text-brand-600' : 'text-red-600'}`}>
-                      {signed(m.delta)} <span className="text-xs font-normal text-zinc-400">{m.flower_unit}</span>
+                    <span className="min-w-0 font-medium text-ink">{m.flower_name}</span>
+                    <span className={`shrink-0 font-semibold tabular-nums ${m.delta >= 0 ? 'text-primary-ink' : 'text-danger'}`}>
+                      {signed(m.delta)} <span className="unit">{m.flower_unit}</span>
                     </span>
                   </div>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-zinc-500">
-                    <span className="rounded bg-zinc-100 px-1.5 py-0.5">{MOVE_KIND_LABEL[m.kind] ?? m.kind}</span>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+                    <span className="badge bg-subtle text-ink-muted">{MOVE_KIND_LABEL[m.kind] ?? m.kind}</span>
                     {m.event_title && <span>· {m.event_title}</span>}
-                    <span className="ml-auto">{fmtDateTime(m.created_at)}</span>
+                    <span className="ml-auto tabular-nums">{fmtDateTime(m.created_at)}</span>
                   </div>
-                  {m.note && <p className="mt-0.5 text-[11px] text-zinc-400">{m.note}</p>}
+                  {m.note && <p className="mt-0.5 text-xs text-ink-faint">{m.note}</p>}
                 </div>
               ))}
             </div>
-          </div>
+          </section>
         </aside>
       </div>
 
@@ -329,7 +343,11 @@ function LeftoverModal({
       }
     >
       <div className="space-y-4">
-        {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+        {error && (
+          <div role="alert" className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">
+            {error}
+          </div>
+        )}
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
@@ -377,26 +395,26 @@ function LeftoverModal({
                   onChange={(e) => update(r.key, { quantity: e.target.value })}
                   placeholder="0"
                 />
-                <span className="w-12 text-xs text-zinc-400">{r.unit}</span>
+                <span className="unit w-12">{r.unit}</span>
                 <button
-                  className="btn-ghost btn-sm text-red-600"
+                  className="btn-ghost btn-sm btn-icon text-danger hover:bg-danger-soft hover:text-danger"
                   onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : rs))}
                   aria-label="Xóa dòng"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="size-4" />
                 </button>
               </div>
             ))}
           </div>
           <button
-            className="btn-ghost btn-sm mt-2 text-brand-600"
+            className="btn-ghost btn-sm mt-2 text-primary-ink"
             onClick={() => setRows((rs) => [...rs, { key: ++rowKey, flowerId: null, name: '', unit: '', quantity: '' }])}
           >
-            <Plus className="h-3.5 w-3.5" /> Thêm dòng
+            <Plus className="size-3.5" aria-hidden="true" /> Thêm dòng
           </button>
         </div>
 
-        <p className="text-xs leading-relaxed text-zinc-500">
+        <p className="text-xs leading-relaxed text-ink-muted">
           Số dương cộng vào kho, số âm trừ khỏi kho. Mỗi dòng đều được ghi lại trong Lịch sử biến động để truy vết.
         </p>
       </div>

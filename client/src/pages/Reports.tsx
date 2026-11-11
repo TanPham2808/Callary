@@ -117,17 +117,22 @@ export default function Reports() {
             : undefined
         }
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {report.data && (
               <button
                 type="button"
-                className={report.data.ordered ? 'btn-success' : 'btn-secondary'}
+                aria-pressed={report.data.ordered}
+                className={
+                  report.data.ordered
+                    ? 'btn-secondary border-brand-300 bg-brand-50 text-brand-800 hover:bg-brand-100'
+                    : 'btn-secondary'
+                }
                 disabled={setOrderStatus.isPending}
                 onClick={() => setOrderStatus.mutate({ from, to, ordered: !report.data!.ordered })}
               >
                 {report.data.ordered ? (
                   <>
-                    <CircleCheck className="h-4 w-4" /> Đã Order
+                    <CircleCheck className="size-4" aria-hidden="true" /> Đã Order
                   </>
                 ) : (
                   'Đánh dấu Đã Order'
@@ -143,18 +148,18 @@ export default function Reports() {
                 exportExcel.mutate()
               }}
             >
-              <Download className="h-4 w-4" /> Xuất file Excel
+              <Download className="size-4" /> Xuất file Excel
             </button>
             <button
               type="button"
-              className="btn-success"
+              className="btn-secondary"
               disabled={exportWord.isPending}
               onClick={() => {
                 setParams({ from, to })
                 exportWord.mutate()
               }}
             >
-              <Download className="h-4 w-4" /> Xuất file Word
+              <Download className="size-4" /> Xuất file Word
             </button>
           </div>
         }
@@ -162,7 +167,7 @@ export default function Reports() {
 
       <div className="card mb-5">
         <div className="flex flex-wrap items-end gap-3 px-4 py-3">
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-1">
             {(
               [
                 ['today', 'Hôm nay'],
@@ -172,6 +177,7 @@ export default function Reports() {
             ).map(([p, label]) => (
               <button
                 key={p}
+                aria-pressed={preset === p}
                 className={preset === p ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
                 onClick={() => applyPreset(p)}
               >
@@ -196,9 +202,9 @@ export default function Reports() {
               setPreset('custom')
             }}
           />
-          <div>
-            <label className="label">Sảnh</label>
-            <select className="input input-sm max-w-40" value={hall} onChange={(e) => setHall(e.target.value)}>
+          <label className="block">
+            <span className="label">Sảnh</span>
+            <select className="input input-sm w-40" value={hall} onChange={(e) => setHall(e.target.value)}>
               <option value="">Tất cả sảnh</option>
               {(settings.data?.halls ?? []).map((h) => (
                 <option key={h} value={h}>
@@ -206,20 +212,20 @@ export default function Reports() {
                 </option>
               ))}
             </select>
-          </div>
-          <div>
-            <label className="label">Tìm loại hoa</label>
+          </label>
+          <label className="block">
+            <span className="label">Tìm loại hoa</span>
             <input
-              className="input input-sm max-w-44"
+              className="input input-sm w-44"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Lọc trong bảng…"
             />
-          </div>
-          <label className="mb-1.5 flex cursor-pointer items-center gap-2 text-xs text-zinc-600">
+          </label>
+          <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm text-ink-muted pointer-coarse:min-h-11">
             <input
               type="checkbox"
-              className="h-4 w-4 rounded border-zinc-300 accent-brand-600"
+              className="checkbox"
               checked={includeOptional}
               onChange={(e) => setIncludeOptional(e.target.checked)}
             />
@@ -228,9 +234,17 @@ export default function Reports() {
         </div>
       </div>
 
-      {from > to && <ErrorBox error={new Error('Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc')} />}
+      {from > to && (
+        <div className="mb-5">
+          <ErrorBox error={new Error('Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc')} />
+        </div>
+      )}
       {report.isLoading && <Loading />}
-      {report.error && <ErrorBox error={report.error} />}
+      {report.error && (
+        <div className="mb-5">
+          <ErrorBox error={report.error} />
+        </div>
+      )}
 
       {report.data && (
         <>
@@ -251,7 +265,7 @@ export default function Reports() {
             <div className="card overflow-hidden">
               <div className="card-head">
                 <h2 className="card-title">Chi tiết theo loại hoa</h2>
-                <span className="text-xs text-zinc-400">
+                <span className="card-meta">
                   Cần mua = Nhu cầu − Tồn kho · Đặt NCC làm tròn lên nguyên đơn vị mua · {rows.length} dòng
                 </span>
               </div>
@@ -260,7 +274,7 @@ export default function Reports() {
                   <thead>
                     <tr>
                       <th className="w-10 text-right">#</th>
-                      <th className="sticky left-0 z-20 min-w-48 bg-zinc-50">Tên hoa</th>
+                      <th className="sticky left-0 z-20 min-w-48 bg-subtle">Tên hoa</th>
                       <th className="w-16">ĐV dùng</th>
                       <th className="w-28 text-right">Định lượng gói</th>
                       <th className="w-24 text-right">Điều chỉnh</th>
@@ -279,74 +293,72 @@ export default function Reports() {
                       const subQty = catRows.reduce((s, r) => s + r.to_buy, 0)
                       const subAmount = catRows.reduce((s, r) => s + r.amount, 0)
                       return [
-                        <tr key={`h-${cat}`} className="bg-brand-50/60">
-                          <td colSpan={11} className="text-[11px] font-bold uppercase tracking-wide text-brand-700">
+                        <tr key={`h-${cat}`} className="table-group">
+                          <td colSpan={11}>
                             {CATEGORY_LABEL[cat]}
                           </td>
                         </tr>,
                         ...catRows.map((r, i) => (
                           <tr key={r.flower_id}>
-                            <td className="text-right text-xs text-zinc-400">{i + 1}</td>
-                            <td className="sticky left-0 z-10 bg-white font-medium">{r.name}</td>
-                            <td className="text-xs text-zinc-500">{r.unit}</td>
-                            <td className="text-right tabular-nums text-zinc-500">{num(r.base)}</td>
+                            <td className="num text-xs text-ink-faint">{i + 1}</td>
+                            <td className="sticky left-0 z-10 bg-surface font-medium">{r.name}</td>
+                            <td className="text-xs text-ink-muted">{r.unit}</td>
+                            <td className="num text-ink-muted">{num(r.base)}</td>
                             <td
-                              className={`text-right tabular-nums text-xs ${
-                                r.adjustment > 0 ? 'text-brand-600' : r.adjustment < 0 ? 'text-red-500' : 'text-zinc-300'
+                              className={`num ${
+                                r.adjustment > 0 ? 'text-primary-ink' : r.adjustment < 0 ? 'text-danger' : 'text-ink-faint'
                               }`}
                             >
                               {r.adjustment ? (r.adjustment > 0 ? '+' : '') + num(r.adjustment) : '—'}
                             </td>
-                            <td className="text-right font-medium tabular-nums">{num(r.need)}</td>
-                            <td className="text-right tabular-nums text-zinc-500">{r.stock ? num(r.stock) : '—'}</td>
+                            <td className="num font-medium">{num(r.need)}</td>
+                            <td className="num text-ink-muted">{r.stock ? num(r.stock) : '—'}</td>
                             <td
-                              className={`text-right font-bold tabular-nums ${
-                                r.to_buy === 0 ? 'text-brand-600' : 'text-zinc-900'
-                              }`}
+                              className={`num font-bold ${r.to_buy === 0 ? 'text-primary-ink' : 'text-ink'}`}
                             >
                               {r.to_buy === 0 ? 'Đủ' : num(r.to_buy)}
                             </td>
-                            <td className="text-right">
+                            <td className="num">
                               {r.order_factor > 1 ? (
                                 <>
-                                  <div className="font-bold tabular-nums">
-                                    {num(r.order_qty)} <span className="text-xs font-normal">{r.order_unit}</span>
+                                  <div className="font-bold">
+                                    {num(r.order_qty)} <span className="unit">{r.order_unit}</span>
                                   </div>
                                   {r.leftover > 0 && (
-                                    <div className="text-[11px] text-gold-600">
+                                    <div className="text-xs text-gold-700">
                                       dư {num(r.leftover)} {r.unit}
                                     </div>
                                   )}
                                 </>
                               ) : (
-                                <span className="text-zinc-300">—</span>
+                                <span className="text-ink-faint">—</span>
                               )}
                             </td>
-                            <td className="text-right tabular-nums text-zinc-500">{r.price ? money(r.price) : '—'}</td>
-                            <td className="text-right tabular-nums">{r.amount ? money(r.amount) : '—'}</td>
+                            <td className="num text-ink-muted">{r.price ? money(r.price) : '—'}</td>
+                            <td className="num font-medium">{r.amount ? money(r.amount) : '—'}</td>
                           </tr>
                         )),
-                        <tr key={`s-${cat}`} className="bg-zinc-50 font-semibold italic">
-                          <td colSpan={7} className="text-right text-xs text-zinc-500">
+                        <tr key={`s-${cat}`} className="table-subtotal">
+                          <td colSpan={7} className="text-right text-xs text-ink-muted">
                             Cộng {CATEGORY_LABEL[cat].toLowerCase()}
                           </td>
-                          <td className="text-right tabular-nums">{num(subQty)}</td>
+                          <td className="num">{num(subQty)}</td>
                           <td></td>
                           <td></td>
-                          <td className="text-right tabular-nums">{subAmount ? money(subAmount) : '—'}</td>
+                          <td className="num">{subAmount ? money(subAmount) : '—'}</td>
                         </tr>,
                       ]
                     })}
                   </tbody>
                   <tfoot>
-                    <tr className="bg-brand-600 font-bold text-white">
+                    <tr className="bg-primary font-bold text-white">
                       <td colSpan={7} className="px-3 py-2.5 text-right">
                         TỔNG CỘNG
                       </td>
-                      <td className="px-3 py-2.5 text-right tabular-nums">{num(totals.toBuy)}</td>
+                      <td className="num px-3 py-2.5">{num(totals.toBuy)}</td>
                       <td></td>
                       <td></td>
-                      <td className="px-3 py-2.5 text-right tabular-nums">{money(totals.amount)}</td>
+                      <td className="num px-3 py-2.5">{money(totals.amount)}</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -359,8 +371,8 @@ export default function Reports() {
               <div className="card-head">
                 <h2 className="card-title">Thống kê theo ngày</h2>
               </div>
-              <div className="overflow-x-auto">
-                <table className="table">
+              <div className="table-scroll">
+                <table className="table min-w-[520px]">
                   <thead>
                     <tr>
                       <th className="w-36">Ngày</th>
@@ -372,10 +384,10 @@ export default function Reports() {
                   <tbody>
                     {(daily.data ?? []).map((d) => (
                       <tr key={d.date}>
-                        <td className="font-medium">{fmtDate(d.date)}</td>
-                        <td className="text-right tabular-nums">{d.event_count}</td>
-                        <td className="text-right tabular-nums">{num(d.total_qty)}</td>
-                        <td className="text-right tabular-nums">{money(d.total_amount)}</td>
+                        <td className="font-medium tabular-nums">{fmtDate(d.date)}</td>
+                        <td className="num">{d.event_count}</td>
+                        <td className="num">{num(d.total_qty)}</td>
+                        <td className="num">{money(d.total_amount)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -386,13 +398,19 @@ export default function Reports() {
         </>
       )}
 
+      {(daily.error || history.error) && (
+        <div className="mt-5">
+          <ErrorBox error={daily.error ?? history.error} />
+        </div>
+      )}
+
       {(history.data ?? []).length > 0 && (
         <div className="card mt-5">
           <div className="card-head">
             <h2 className="card-title">Lịch sử order hoa</h2>
           </div>
-          <div className="overflow-x-auto">
-            <table className="table">
+          <div className="table-scroll">
+            <table className="table min-w-[520px]">
               <thead>
                 <tr>
                   <th className="w-56">Khoảng ngày</th>
@@ -403,11 +421,11 @@ export default function Reports() {
               <tbody>
                 {(history.data ?? []).map((b) => (
                   <tr key={`${b.range_from}_${b.range_to}`}>
-                    <td className="font-medium">
+                    <td className="font-medium whitespace-nowrap tabular-nums">
                       {fmtDate(b.range_from)} — {fmtDate(b.range_to)}
                     </td>
-                    <td className="text-zinc-500">{fmtDateTime(b.ordered_at)}</td>
-                    <td className="text-right">
+                    <td className="whitespace-nowrap text-ink-muted tabular-nums">{fmtDateTime(b.ordered_at)}</td>
+                    <td className="text-right whitespace-nowrap">
                       <button
                         type="button"
                         className="btn-secondary btn-sm"

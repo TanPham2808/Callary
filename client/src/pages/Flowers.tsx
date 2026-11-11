@@ -92,16 +92,18 @@ export default function Flowers() {
         }
         actions={
           <button className="btn-primary" onClick={() => setCreating(true)}>
-            <Plus className="h-4 w-4" /> Thêm loại hoa
+            <Plus className="size-4" /> Thêm loại hoa
           </button>
         }
       />
 
       {reviewCount > 0 && !onlyReview && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold-200 bg-gold-50 px-4 py-3 text-sm text-gold-800">
-          <span className="flex items-center gap-1.5">
-            <TriangleAlert className="h-4 w-4 shrink-0" />
-            Có <strong>{reviewCount}</strong> loại được nhập từ Excel với tên chưa rõ ràng, nên kiểm tra lại.
+        <div className="alert-warn mb-4 flex-wrap items-center justify-between">
+          <span className="flex min-w-0 items-start gap-2">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>
+              Có <strong>{reviewCount}</strong> loại được nhập từ Excel với tên chưa rõ ràng, nên kiểm tra lại.
+            </span>
           </span>
           <button className="btn-secondary btn-sm" onClick={() => setOnlyReview(true)}>
             Xem ngay
@@ -112,12 +114,18 @@ export default function Flowers() {
       <div className="card mb-4">
         <div className="flex flex-wrap items-center gap-3 px-4 py-3">
           <input
-            className="input max-w-xs"
+            aria-label="Tìm loại hoa"
+            className="input sm:max-w-xs"
             placeholder="Tìm theo tên hoặc tên viết tắt…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <select className="input max-w-44" value={category} onChange={(e) => setCategory(e.target.value as any)}>
+          <select
+            aria-label="Lọc theo nhóm"
+            className="input w-auto max-w-44"
+            value={category}
+            onChange={(e) => setCategory(e.target.value as any)}
+          >
             <option value="">Tất cả nhóm</option>
             {CATEGORY_ORDER.map((c) => (
               <option key={c} value={c}>
@@ -125,29 +133,36 @@ export default function Flowers() {
               </option>
             ))}
           </select>
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-zinc-600">
+          <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-ink-muted pointer-coarse:min-h-11">
             <input
               type="checkbox"
-              className="h-4 w-4 rounded border-zinc-300 accent-brand-600"
+              className="checkbox"
               checked={onlyReview}
               onChange={(e) => setOnlyReview(e.target.checked)}
             />
             Chỉ hiện loại cần kiểm tra
           </label>
-          <span className="ml-auto text-sm text-zinc-400">{rows.length} kết quả</span>
+          <span role="status" className="ml-auto text-sm text-ink-faint tabular-nums">
+            {rows.length} kết quả
+          </span>
         </div>
       </div>
 
       {query.isLoading && <Loading />}
-      {query.error && <ErrorBox error={query.error} />}
+      {query.error && (
+        <div className="mb-4">
+          <ErrorBox error={query.error} />
+        </div>
+      )}
 
       {query.data && (
         <div className="card overflow-hidden">
-          <div className="max-h-[70vh] overflow-auto">
-            <table className="table">
+          {/* Bảng rộng cuộn trong khung riêng; cột tên dính bên trái khi cuộn ngang */}
+          <div className="max-h-[70vh] overflow-auto overscroll-contain">
+            <table className="table min-w-[1080px]">
               <thead>
                 <tr>
-                  <th className="sticky left-0 z-20 min-w-52 bg-zinc-50">Tên hoa / vật tư</th>
+                  <th className="sticky left-0 z-20 min-w-52 bg-subtle">Tên hoa / vật tư</th>
                   <th className="w-28">Nhóm</th>
                   <th className="w-24">ĐV dùng</th>
                   <th className="w-24">ĐV mua</th>
@@ -162,7 +177,7 @@ export default function Flowers() {
               <tbody>
                 {rows.map((f) => (
                   <tr key={f.id} className={f.needs_review === 1 ? 'bg-gold-50/50' : undefined}>
-                    <td className={`sticky left-0 z-10 ${f.needs_review === 1 ? 'bg-gold-50' : 'bg-white'}`}>
+                    <td className={`sticky left-0 z-10 ${f.needs_review === 1 ? 'bg-gold-50' : 'bg-surface'}`}>
                       <div className="flex items-center gap-2">
                         <InlineInput
                           value={f.name}
@@ -170,16 +185,20 @@ export default function Flowers() {
                           onCommit={(v) => v.trim() && update.mutate({ id: f.id, patch: { name: v.trim() } })}
                         />
                         {f.needs_review === 1 && (
-                          <span className="shrink-0 text-gold-500" title={f.note ?? 'Cần kiểm tra'}>
-                            <TriangleAlert className="h-3.5 w-3.5" />
+                          <span
+                            className="shrink-0 text-gold-600"
+                            title={f.note ?? 'Cần kiểm tra'}
+                            aria-label={f.note ?? 'Cần kiểm tra'}
+                          >
+                            <TriangleAlert className="size-4" aria-hidden="true" />
                           </span>
                         )}
                       </div>
                       {f.needs_review === 1 && f.note && (
-                        <div className="mt-1 flex items-center gap-2 text-[11px] text-gold-700">
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-gold-700">
                           <span>{f.note}</span>
                           <button
-                            className="underline hover:no-underline"
+                            className="min-h-6 font-semibold underline underline-offset-2 hover:no-underline pointer-coarse:min-h-11"
                             onClick={() => update.mutate({ id: f.id, patch: { needs_review: false, note: null } as any })}
                           >
                             Đã kiểm tra
@@ -232,20 +251,20 @@ export default function Flowers() {
                     </td>
                     <td>
                       {f.order_unit ? (
-                        <div className="flex items-center gap-1 whitespace-nowrap text-xs text-zinc-500">
+                        <div className="flex items-center gap-1 text-xs whitespace-nowrap text-ink-muted tabular-nums">
                           1 {f.order_unit} =
                           <InlineInput
                             type="number"
                             min={0}
                             step={0.5}
-                            className="input input-sm w-14 text-right"
+                            className="input input-sm w-16 text-right"
                             value={f.order_factor}
                             onCommit={(v) => update.mutate({ id: f.id, patch: { order_factor: Number(v) || 1 } })}
                           />
                           {f.unit}
                         </div>
                       ) : (
-                        <span className="text-xs text-zinc-300">—</span>
+                        <span className="text-xs text-ink-faint">—</span>
                       )}
                     </td>
                     <td className="text-right">
@@ -258,9 +277,9 @@ export default function Flowers() {
                         onCommit={(v) => update.mutate({ id: f.id, patch: { price: Number(v) || 0 } })}
                       />
                     </td>
-                    <td className="text-right tabular-nums text-zinc-600">{f.stock ? num(f.stock) : '—'}</td>
-                    <td className="text-right tabular-nums text-zinc-500">{f.usage_count || '—'}</td>
-                    <td className="text-[11px] leading-relaxed text-zinc-500">
+                    <td className="num text-ink-muted">{f.stock ? num(f.stock) : '—'}</td>
+                    <td className="num text-ink-muted">{f.usage_count || '—'}</td>
+                    <td className="text-xs leading-relaxed text-ink-muted">
                       {(f.aliases ?? []).join(', ') || '—'}
                     </td>
                     <td>
@@ -367,7 +386,11 @@ function CreateFlowerModal({
       }
     >
       <div className="space-y-3">
-        {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+        {error && (
+          <div role="alert" className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">
+            {error}
+          </div>
+        )}
         <div>
           <label className="label">Tên</label>
           <input
@@ -378,7 +401,7 @@ function CreateFlowerModal({
             placeholder="VD: Hồng Ecuador"
           />
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="label">Nhóm</label>
             <select className="input" value={category} onChange={(e) => setCategory(e.target.value as FlowerCategory)}>
@@ -401,8 +424,8 @@ function CreateFlowerModal({
           </div>
         </div>
 
-        <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5">
-          <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-md border border-line bg-subtle px-3 py-2.5">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label">Đơn vị mua của nhà cung cấp</label>
               <select className="input" value={orderUnit} onChange={(e) => setOrderUnit(e.target.value)}>
@@ -430,7 +453,7 @@ function CreateFlowerModal({
               />
             </div>
           </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-500">
+          <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
             VD Lan trắng: định lượng ghi theo <strong>cành</strong>, nhà cung cấp bán theo{' '}
             <strong>bịch</strong>, 1 bịch = <strong>12</strong> cành. Báo cáo sẽ tự làm tròn lên thành số bịch cần đặt.
           </p>
@@ -488,15 +511,19 @@ function MergeModal({
       }
     >
       <div className="space-y-4">
-        {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+        {error && (
+          <div role="alert" className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">
+            {error}
+          </div>
+        )}
 
-        <div className="rounded-lg bg-zinc-50 px-3 py-2.5 text-sm">
-          <div className="mb-1 text-xs font-semibold uppercase text-zinc-500">Loại sẽ bị xoá</div>
+        <div className="rounded-md bg-subtle px-3 py-2.5 text-sm">
+          <div className="mb-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">Loại sẽ bị xoá</div>
           <div className="flex items-center gap-2 font-medium">
             {source.name}
             <CategoryBadge category={source.category} />
           </div>
-          <div className="mt-1 text-xs text-zinc-500">
+          <div className="mt-1 text-xs text-ink-muted">
             Đang dùng ở {source.usage_count ?? 0} hạng mục · tồn kho {num(source.stock ?? 0)} {source.unit}
             {source.price ? ` · ${money(source.price)}` : ''}
           </div>
@@ -513,7 +540,7 @@ function MergeModal({
           />
         </div>
 
-        <p className="text-xs leading-relaxed text-zinc-500">
+        <p className="text-xs leading-relaxed text-ink-muted">
           Toàn bộ định lượng trong các gói, điều chỉnh của lịch tiệc và tồn kho của
           <strong> {source.name}</strong> sẽ được chuyển sang loại hoa bạn chọn — tính theo đơn vị dùng, và loại giữ
           lại dùng quy đổi đơn vị mua của chính nó. Tên

@@ -40,43 +40,47 @@ export default function Layout() {
   return (
     <div className="min-h-screen lg:flex">
       {/* Thanh trên cùng — chỉ hiện ở màn hình nhỏ */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-3 lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface px-4 py-2 lg:hidden">
         <Brand />
         <div className="flex items-center gap-1">
-          <button className="btn-ghost" onClick={() => palette.setOpen(true)} aria-label="Tìm nhanh">
-            <Search className="h-[18px] w-[18px]" />
+          <button className="btn-ghost btn-icon" onClick={() => palette.setOpen(true)} aria-label="Tìm nhanh">
+            <Search className="size-[18px]" />
           </button>
-          <button className="btn-ghost" onClick={() => setOpen((o) => !o)} aria-label="Mở menu">
-            {open ? <X className="h-[22px] w-[22px]" /> : <Menu className="h-[22px] w-[22px]" />}
+          <button
+            className="btn-ghost btn-icon"
+            onClick={() => setOpen((o) => !o)}
+            aria-label={open ? 'Đóng menu' : 'Mở menu'}
+            aria-expanded={open}
+          >
+            {open ? <X className="size-[22px]" /> : <Menu className="size-[22px]" />}
           </button>
         </div>
       </header>
 
-      {open && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={() => setOpen(false)} />}
+      {open && <div className="fixed inset-0 z-30 bg-ink/30 lg:hidden" onClick={() => setOpen(false)} />}
 
+      {/* Sidebar dạng cột: menu cuộn được, phần tài khoản luôn nằm dưới cùng — không đè lên menu khi màn hình thấp */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-zinc-200 bg-white
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-line bg-surface
                     transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0
                     ${open ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="hidden px-5 py-5 lg:block">
           <Brand />
         </div>
-        <div className="px-3 pb-1 pt-4 lg:pt-0">
+        <div className="px-3 pt-4 pb-1 lg:pt-0">
           <button
-            className="flex w-full items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2
-                       text-sm text-zinc-500 transition hover:border-brand-300 hover:bg-white hover:text-zinc-700"
+            className="flex min-h-9 w-full items-center gap-2 rounded-md border border-line-strong bg-surface px-3 py-1.5
+                       text-sm text-ink-muted transition-colors hover:border-brand-300 hover:text-ink pointer-coarse:min-h-11"
             onClick={() => palette.setOpen(true)}
           >
-            <Search className="h-4 w-4" />
+            <Search className="size-4" aria-hidden="true" />
             <span className="flex-1 text-left">Tìm nhanh…</span>
-            <kbd className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-[10px] font-medium">
-              Ctrl K
-            </kbd>
+            <kbd className="kbd">Ctrl K</kbd>
           </button>
         </div>
 
-        <nav className="space-y-1 px-3 py-2 lg:py-0">
+        <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
           {NAV.map((item) => (
             <NavLink
               key={item.to}
@@ -84,36 +88,45 @@ export default function Layout() {
               end={item.end}
               onClick={() => setOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg border-l-2 px-2.5 py-2.5 text-sm font-medium transition-colors ${
+                `flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors pointer-coarse:min-h-11 ${
                   isActive
-                    ? 'border-brand-600 bg-gradient-to-r from-brand-50 to-transparent text-brand-700'
-                    : 'border-transparent text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
+                    ? 'bg-brand-50 font-semibold text-brand-800'
+                    : 'font-medium text-ink-muted hover:bg-subtle hover:text-ink'
                 }`
               }
             >
-              <item.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={2} />
-              {item.label}
+              {({ isActive }) => (
+                <>
+                  <item.icon
+                    className={`size-[18px] shrink-0 ${isActive ? 'text-primary' : ''}`}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  {item.label}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
-        <div className="absolute inset-x-0 bottom-0 space-y-2 px-5 py-4 text-[11px] leading-relaxed text-zinc-400">
-          <div className="flex items-center justify-between gap-2 border-b border-zinc-100 pb-2">
-            <span className="flex items-center gap-1.5 truncate text-sm font-medium text-zinc-600">
-              <CircleUserRound className="h-4 w-4 shrink-0 text-zinc-400" />
-              {username}
+
+        <div className="space-y-2 border-t border-line px-4 py-3 text-xs leading-relaxed text-ink-faint">
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-ink-muted">
+              <CircleUserRound className="size-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{username}</span>
             </span>
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex shrink-0 items-center gap-0.5">
               <Link
                 to="/change-password"
-                className="btn-ghost btn-sm"
+                className="btn-ghost btn-sm btn-icon"
                 onClick={() => setOpen(false)}
                 aria-label="Đổi mật khẩu"
                 title="Đổi mật khẩu"
               >
-                <KeyRound className="h-4 w-4" />
+                <KeyRound className="size-4" />
               </Link>
-              <button className="btn-ghost btn-sm" onClick={onLogout} aria-label="Đăng xuất" title="Đăng xuất">
-                <LogOut className="h-4 w-4" />
+              <button className="btn-ghost btn-sm btn-icon" onClick={onLogout} aria-label="Đăng xuất" title="Đăng xuất">
+                <LogOut className="size-4" />
               </button>
             </div>
           </div>
@@ -122,11 +135,11 @@ export default function Layout() {
             <br />
             Quản lý định lượng hoa
           </div>
-          <div className="border-t border-zinc-100 pt-2">
-            <span className="text-zinc-400">© {new Date().getFullYear()}</span>{' '}
-            <span className="font-semibold text-brand-600">Tan Pham</span>
+          <div className="border-t border-line-soft pt-2">
+            <span>© {new Date().getFullYear()}</span>{' '}
+            <span className="font-semibold text-primary-ink">Tan Pham</span>
             <br />
-            <span className="font-medium text-zinc-500">Head of Developer</span>
+            <span className="font-medium text-ink-muted">Head of Developer</span>
           </div>
         </div>
       </aside>
@@ -145,12 +158,12 @@ export default function Layout() {
 function Brand() {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm shadow-brand-600/30">
-        <Flower2 className="h-[18px] w-[18px]" />
+      <span className="flex size-9 items-center justify-center rounded-md bg-primary text-white" aria-hidden="true">
+        <Flower2 className="size-[18px]" />
       </span>
       <div className="leading-tight">
-        <div className="text-sm font-bold text-zinc-900">Callary</div>
-        <div className="text-[11px] text-zinc-500">Định lượng hoa</div>
+        <div className="text-sm font-bold text-ink">Callary</div>
+        <div className="text-xs text-ink-muted">Định lượng hoa</div>
       </div>
     </div>
   )

@@ -153,7 +153,7 @@ export default function CalendarPage() {
               {view === 'week' ? 'Báo cáo tuần này' : 'Báo cáo tháng này'}
             </Link>
             <button className="btn-primary" onClick={() => setCreatingOn(todayIso)}>
-              <Plus className="h-4 w-4" /> Thêm lịch tiệc
+              <Plus className="size-4" /> Thêm lịch tiệc
             </button>
           </>
         }
@@ -161,23 +161,25 @@ export default function CalendarPage() {
 
       <div className="card mb-4">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <button className="btn-secondary btn-sm" onClick={() => step(-1)}>
-              <ChevronLeft className="h-3.5 w-3.5" /> {view === 'week' ? 'Tuần trước' : 'Tháng trước'}
+              <ChevronLeft className="size-3.5" aria-hidden="true" /> {view === 'week' ? 'Tuần trước' : 'Tháng trước'}
             </button>
             <button className="btn-secondary btn-sm" onClick={() => setAnchor(todayIso)}>
               Hôm nay
             </button>
             <button className="btn-secondary btn-sm" onClick={() => step(1)}>
-              {view === 'week' ? 'Tuần sau' : 'Tháng sau'} <ChevronRight className="h-3.5 w-3.5" />
+              {view === 'week' ? 'Tuần sau' : 'Tháng sau'} <ChevronRight className="size-3.5" aria-hidden="true" />
             </button>
 
-            <div className="ml-2 flex overflow-hidden rounded-lg border border-zinc-300">
+            <div className="ml-1 inline-flex gap-0.5 rounded-md border border-line bg-subtle p-0.5">
               {(['month', 'week'] as View[]).map((v) => (
                 <button
                   key={v}
-                  className={`px-3 py-1 text-xs font-medium transition ${view === v ? 'bg-brand-600 text-white' : 'bg-white text-zinc-600 hover:bg-zinc-50'
-                    }`}
+                  aria-pressed={view === v}
+                  className={`min-h-7 rounded px-3 text-xs font-medium transition-colors pointer-coarse:min-h-10 ${
+                    view === v ? 'bg-surface text-ink shadow-raised' : 'text-ink-muted hover:text-ink'
+                  }`}
                   onClick={() => setView(v)}
                 >
                   {v === 'month' ? 'Tháng' : 'Tuần'}
@@ -186,14 +188,14 @@ export default function CalendarPage() {
             </div>
           </div>
 
-          <h2 className="text-lg font-bold text-zinc-900">
+          <h2 className="text-lg font-bold text-ink tabular-nums">
             {view === 'week' ? `${fmtDate(periodStart)} — ${fmtDate(periodEnd)}` : monthLabel(monthStart)}
           </h2>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
             {(Object.keys(STATUS_LABEL) as EventStatus[]).map((s) => (
               <span key={s} className="flex items-center gap-1.5">
-                <span className={`h-2.5 w-2.5 rounded-full ring-1 ${STATUS_STYLE[s]}`} />
+                <span aria-hidden="true" className={`size-2.5 rounded-full ring-1 ${STATUS_STYLE[s]}`} />
                 {STATUS_LABEL[s]}
               </span>
             ))}
@@ -204,13 +206,19 @@ export default function CalendarPage() {
       {/* Xét toàn bộ sự kiện đang hiển thị trên lưới, kể cả các ô tràn sang tháng kế. */}
       <ConflictSummary events={events} conflicts={conflicts} />
 
-      {query.error && <ErrorBox error={query.error} />}
+      {query.error && (
+        <div className="mb-4">
+          <ErrorBox error={query.error} />
+        </div>
+      )}
       {query.isLoading && <Loading />}
 
-      <div className="card overflow-hidden">
-        <div className="grid grid-cols-7 border-b border-zinc-200 bg-zinc-50">
+      {/* Màn hẹp: lưới 7 cột giữ bề rộng tối thiểu và cuộn ngang trong khung riêng, không làm tràn trang */}
+      <div className="card table-scroll">
+        <div className="min-w-[720px]">
+        <div className="grid grid-cols-7 border-b border-line bg-subtle">
           {WEEKDAY_HEAD.map((w) => (
-            <div key={w} className="px-2 py-2 text-center text-xs font-semibold uppercase text-zinc-500">
+            <div key={w} className="px-2 py-2 text-center text-xs font-semibold uppercase text-ink-muted">
               {w}
             </div>
           ))}
@@ -237,39 +245,40 @@ export default function CalendarPage() {
                 }}
                 onDragLeave={() => setDragOverDate((cur) => (cur === iso ? null : cur))}
                 onDrop={(e) => handleDrop(e, iso)}
-                className={`group relative border-b border-r border-zinc-100 p-1.5 transition
+                className={`group relative border-r border-b border-line-soft p-1.5 transition-colors
                             ${view === 'week' ? 'min-h-64' : 'min-h-28'}
                             ${isDropTarget
-                    ? 'bg-brand-50 ring-2 ring-inset ring-brand-400'
+                    ? 'bg-brand-50 ring-2 ring-brand-400 ring-inset'
                     : past
-                      ? 'bg-zinc-100/70'
+                      ? 'bg-subtle'
                       : inPeriod
-                        ? 'bg-white'
-                        : 'bg-zinc-50/60'
+                        ? 'bg-surface'
+                        : 'bg-canvas'
                   }`}
               >
                 <div className="mb-1 flex items-center justify-between">
                   <span
-                    className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold
+                    className={`flex size-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums
                                 ${isToday
-                        ? 'bg-brand-600 text-white'
+                        ? 'bg-primary text-white'
                         : past
-                          ? 'text-zinc-400'
+                          ? 'text-ink-faint'
                           : inPeriod
-                            ? 'text-zinc-700'
-                            : 'text-zinc-300'
+                            ? 'text-ink'
+                            : 'text-ink-faint'
                       }`}
                   >
                     {d.getDate()}
                   </span>
                   {!past && (
                     <button
-                      className="flex h-7 w-7 items-center justify-center rounded text-zinc-400 transition
-                                 hover:bg-brand-50 hover:text-brand-600"
+                      className="flex size-7 items-center justify-center rounded-md text-ink-faint transition-colors
+                                 hover:bg-brand-50 hover:text-primary-ink pointer-coarse:size-10"
                       title="Thêm lịch tiệc ngày này"
+                      aria-label="Thêm lịch tiệc ngày này"
                       onClick={() => setCreatingOn(iso)}
                     >
-                      <Plus className="h-4 w-4" />
+                      <Plus className="size-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -289,9 +298,10 @@ export default function CalendarPage() {
             )
           })}
         </div>
+        </div>
       </div>
 
-      <p className="mt-2 text-xs text-zinc-400">
+      <p className="hint mt-2">
         Mẹo: kéo một tiệc thả sang ô ngày khác để đổi ngày tổ chức (trên máy tính). Trên iPad/máy tính bảng, mở tiệc rồi đổi ở ô "Ngày tổ chức".
       </p>
 
@@ -300,16 +310,16 @@ export default function CalendarPage() {
           <div className="card-head">
             <h2 className="card-title">Danh sách lịch tiệc {periodLabel}</h2>
           </div>
-          <div className="overflow-x-auto">
-            <table className="table">
+          <div className="table-scroll">
+            <table className="table min-w-[760px]">
               <thead>
                 <tr>
                   <th className="w-32">Ngày</th>
                   <th className="w-20">Giờ</th>
-                  <th>Lịch tiệc</th>
+                  <th className="min-w-44">Lịch tiệc</th>
                   <th className="w-32">Sảnh</th>
                   <th className="w-24 text-right">Số bàn</th>
-                  <th>Gói trang trí</th>
+                  <th className="min-w-56">Gói trang trí</th>
                   <th className="w-28">Trạng thái</th>
                   <th className="w-28"></th>
                 </tr>
@@ -318,24 +328,24 @@ export default function CalendarPage() {
                 {periodEvents.map((e) => (
                   <tr key={e.id}>
                     <td className="whitespace-nowrap">
-                      <Link className="text-brand-700 hover:underline" to={`/events/${e.id}`}>
+                      <Link className="link tabular-nums" to={`/events/${e.id}`}>
                         {fmtDate(e.event_date)}
                       </Link>
                     </td>
-                    <td className="text-zinc-500">{e.time_slot || '—'}</td>
+                    <td className="text-ink-muted">{e.time_slot || '—'}</td>
                     <td className="font-medium">
                       <span className="inline-flex items-center gap-1.5">
                         {eventLabel(e)}
                         {conflicts.has(e.id) && (
-                          <span title={`Trùng ${slotLabel(e)}`}>
-                            <TriangleAlert className="h-3.5 w-3.5 shrink-0 text-red-500" />
+                          <span title={`Trùng ${slotLabel(e)}`} aria-label={`Trùng ${slotLabel(e)}`}>
+                            <TriangleAlert className="size-3.5 shrink-0 text-danger" aria-hidden="true" />
                           </span>
                         )}
                       </span>
                     </td>
-                    <td className="text-zinc-500">{e.hall || '—'}</td>
-                    <td className="text-right tabular-nums text-zinc-500">{e.table_count || '—'}</td>
-                    <td className="text-sm text-zinc-500">{e.package_names || '—'}</td>
+                    <td className="text-ink-muted">{e.hall || '—'}</td>
+                    <td className="num text-ink-muted">{e.table_count || '—'}</td>
+                    <td className="text-sm text-ink-muted">{e.package_names || '—'}</td>
                     <td>
                       <StatusBadge status={e.status} />
                     </td>
@@ -345,7 +355,7 @@ export default function CalendarPage() {
                         title="Copy tiệc này sang ngày khác"
                         onClick={() => setDuplicating(e)}
                       >
-                        <Copy className="h-3.5 w-3.5" /> Copy
+                        <Copy className="size-3.5" /> Copy
                       </button>
                     </td>
                   </tr>
@@ -390,8 +400,8 @@ function timeSlotRank(timeSlot: string | null): number {
 /** Dải màu bên trái chip để phân biệt buổi Sáng (xanh dương) / Chiều (cam). */
 function timeSlotStripe(timeSlot: string | null): string {
   const slot = timeSlot?.trim().toLowerCase() ?? ''
-  if (slot.includes('sáng')) return 'border-l-4 border-l-sky-500'
-  if (slot.includes('chiều')) return 'border-l-4 border-l-orange-500'
+  if (slot.includes('sáng')) return 'border-l-4 border-l-slot-morning'
+  if (slot.includes('chiều')) return 'border-l-4 border-l-slot-afternoon'
   return 'border-l-4 border-l-transparent'
 }
 
@@ -431,23 +441,25 @@ function EventChip({
       }}
       onDragEnd={onDragEnd}
       title={tooltip}
-      className={`block rounded px-1.5 py-1 text-[11px] font-medium leading-tight ring-1
+      className={`block rounded-md px-1.5 py-1 text-xs leading-tight font-medium ring-1 ring-inset
                   transition hover:brightness-95
-                  ${past ? 'opacity-60' : 'cursor-grab active:cursor-grabbing'}
+                  ${past ? 'opacity-80' : 'cursor-grab active:cursor-grabbing'}
                   ${STATUS_STYLE[event.status]}
                   ${timeSlotStripe(event.time_slot)}
-                  ${hasConflict ? 'ring-2 ring-red-400' : ''}`}
+                  ${hasConflict ? 'ring-2 ring-danger' : ''}`}
     >
       <div className="flex items-center gap-1">
-        {hasConflict && <TriangleAlert className="h-3 w-3 shrink-0 text-red-600" />}
-        {event.time_slot && <span className="shrink-0 opacity-70">{event.time_slot}</span>}
-        <span className="truncate">{event.hall || '—'}</span>
-        {event.table_count ? <span className="ml-auto shrink-0 opacity-70">{event.table_count}b</span> : null}
+        {hasConflict && <TriangleAlert className="size-3 shrink-0 text-danger" aria-hidden="true" />}
+        {event.time_slot && <span className="shrink-0 font-normal">{event.time_slot}</span>}
+        <span className="truncate font-semibold">{event.hall || '—'}</span>
+        {event.table_count ? (
+          <span className="ml-auto shrink-0 font-normal tabular-nums">{event.table_count}b</span>
+        ) : null}
       </div>
       {detailed && event.package_names && (
-        <div className="mt-0.5 flex items-center gap-1 truncate opacity-60">
-          <Gift className="h-3 w-3 shrink-0" />
-          {event.package_names}
+        <div className="mt-0.5 flex min-w-0 items-center gap-1 font-normal">
+          <Gift className="size-3 shrink-0" aria-hidden="true" />
+          <span className="truncate">{event.package_names}</span>
         </div>
       )}
     </Link>
@@ -548,10 +560,14 @@ export function CreateEventModal({
       }
     >
       <div className="space-y-3">
-        {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+        {error && (
+          <div role="alert" className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">
+            {error}
+          </div>
+        )}
 
         {past && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">
+          <div role="alert" className="rounded-md border border-danger-line bg-danger-soft px-3 py-2.5 text-sm text-danger">
             Ngày {fmtDate(date)} đã qua. Chỉ xếp được lịch tiệc từ hôm nay ({fmtDate(today())}) trở đi.
           </div>
         )}
@@ -616,23 +632,26 @@ export function CreateEventModal({
 
         <div>
           <label className="label">Gói trang trí (chọn được nhiều, có thể chỉnh sau)</label>
-          <div className="max-h-52 space-y-1 overflow-y-auto rounded-lg border border-zinc-200 p-2">
+          <div className="max-h-52 space-y-0.5 overflow-y-auto rounded-md border border-line p-1.5">
             {(packages.data ?? []).map((p) => (
-              <label key={p.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 hover:bg-zinc-50">
+              <label
+                key={p.id}
+                className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-2 py-1 hover:bg-subtle pointer-coarse:min-h-11"
+              >
                 <input
                   type="checkbox"
-                  className="h-4 w-4 rounded border-zinc-300 accent-brand-600"
+                  className="checkbox"
                   checked={packageIds.includes(p.id)}
                   onChange={(e) =>
                     setPackageIds((ids) => (e.target.checked ? [...ids, p.id] : ids.filter((i) => i !== p.id)))
                   }
                 />
                 <span className="text-sm">{p.name}</span>
-                <span className="ml-auto text-xs text-zinc-400">{p.item_count} hạng mục</span>
+                <span className="ml-auto text-xs text-ink-faint">{p.item_count} hạng mục</span>
               </label>
             ))}
             {(packages.data ?? []).length === 0 && (
-              <p className="px-2 py-1 text-sm text-zinc-500">Chưa có gói trang trí nào.</p>
+              <p className="px-2 py-1 text-sm text-ink-muted">Chưa có gói trang trí nào.</p>
             )}
           </div>
         </div>

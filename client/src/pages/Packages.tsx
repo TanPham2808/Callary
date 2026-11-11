@@ -53,19 +53,23 @@ export default function Packages() {
         subtitle={query.data ? `${query.data.length} gói` : undefined}
         actions={
           <button className="btn-primary" onClick={() => setCreating(true)}>
-            <Plus className="h-4 w-4" /> Tạo gói mới
+            <Plus className="size-4" /> Tạo gói mới
           </button>
         }
       />
 
       {query.isLoading && <Loading />}
-      {query.error && <ErrorBox error={query.error} />}
+      {query.error && (
+        <div className="mb-4">
+          <ErrorBox error={query.error} />
+        </div>
+      )}
 
       {query.data && query.data.length === 0 && (
         <div className="card">
           <Empty icon={<Gift />}>
             Chưa có gói trang trí nào. Bấm <strong>Tạo gói mới</strong> để bắt đầu, hoặc chạy lệnh{' '}
-            <code className="rounded bg-zinc-100 px-1">npm run seed</code> để nạp dữ liệu từ file Excel.
+            <code className="rounded bg-subtle px-1 text-ink">npm run seed</code> để nạp dữ liệu từ file Excel.
           </Empty>
         </div>
       )}
@@ -74,34 +78,34 @@ export default function Packages() {
         {(query.data ?? []).map((p) => (
           <div
             key={p.id}
-            className="card card-interactive flex flex-col"
+            className="card card-interactive flex min-w-0 flex-col"
             style={
               p.color
                 ? { borderLeft: `4px solid ${p.color}`, backgroundColor: hexToRgba(p.color, 0.06) }
                 : undefined
             }
           >
-            <Link to={`/packages/${p.id}`} className="flex-1 px-4 py-4">
+            <Link to={`/packages/${p.id}`} className="flex-1 rounded-t-lg px-4 py-4 focus-visible:-outline-offset-2">
               <div className="flex items-start justify-between gap-2">
-                <h3 className="text-base font-bold text-zinc-900">{p.name}</h3>
-                {p.is_active === 0 && <span className="badge bg-zinc-100 text-zinc-500">Ngưng dùng</span>}
+                <h3 className="min-w-0 text-base font-bold break-words text-ink">{p.name}</h3>
+                {p.is_active === 0 && <span className="badge shrink-0 bg-subtle text-ink-muted">Ngưng dùng</span>}
               </div>
-              {p.description && <p className="mt-1 text-sm text-zinc-500">{p.description}</p>}
-              <div className="mt-3 flex gap-4 text-sm text-zinc-500">
+              {p.description && <p className="mt-1 text-sm text-ink-muted">{p.description}</p>}
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
                 <span>
-                  <strong className="text-zinc-800">{p.item_count ?? 0}</strong> hạng mục
+                  <strong className="font-semibold text-ink tabular-nums">{p.item_count ?? 0}</strong> hạng mục
                 </span>
                 <span>
-                  <strong className="text-zinc-800">{p.flower_count ?? 0}</strong> dòng định lượng
+                  <strong className="font-semibold text-ink tabular-nums">{p.flower_count ?? 0}</strong> dòng định lượng
                 </span>
               </div>
             </Link>
-            <div className="flex flex-wrap items-center justify-end gap-1 border-t border-zinc-100 px-3 py-2">
+            <div className="flex flex-wrap items-center justify-end gap-1 border-t border-line-soft px-3 py-2">
               <Link to={`/packages/${p.id}`} className="btn-ghost btn-sm">
                 Xem chi tiết
               </Link>
               <button className="btn-ghost btn-sm" onClick={() => duplicate.mutate(p.id)}>
-                <Copy className="h-3.5 w-3.5" /> Copy
+                <Copy className="size-3.5" aria-hidden="true" /> Copy
               </button>
               <ConfirmButton
                 message={`Xoá gói "${p.name}" cùng toàn bộ hạng mục và định lượng?`}
@@ -171,7 +175,11 @@ function CreatePackageModal({
       }
     >
       <div className="space-y-3">
-        {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+        {error && (
+          <div role="alert" className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">
+            {error}
+          </div>
+        )}
         <div>
           <label className="label">Tên gói</label>
           <input
@@ -196,7 +204,7 @@ function CreatePackageModal({
           <label className="label">Màu thẻ</label>
           <ColorSwatchPicker value={color} onChange={setColor} />
         </div>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-ink-muted">
           Sau khi tạo, mở gói để thêm các hạng mục (Cổng hoa, Lối đi, Bàn gallery…) và định lượng hoa.
         </p>
       </div>

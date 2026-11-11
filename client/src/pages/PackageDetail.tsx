@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ClipboardList, Copy, Leaf, Plus, Trash2 } from 'lucide-react'
+import { ChevronLeft, ClipboardList, Copy, Leaf, Plus, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
@@ -109,8 +109,9 @@ export default function PackageDetail() {
   return (
     <>
       <div className="mb-3 text-sm">
-        <Link to="/packages" className="text-brand-600 hover:underline">
-          ← Tất cả gói trang trí
+        <Link to="/packages" className="link inline-flex items-center gap-1">
+          <ChevronLeft className="size-4" aria-hidden="true" />
+          Tất cả gói trang trí
         </Link>
       </div>
 
@@ -120,7 +121,7 @@ export default function PackageDetail() {
         actions={
           <>
             <button className="btn-secondary" onClick={() => duplicate.mutate()}>
-              <Copy className="h-4 w-4" /> Copy gói
+              <Copy className="size-4" /> Copy gói
             </button>
             <ConfirmButton
               className="btn-danger"
@@ -159,8 +160,9 @@ export default function PackageDetail() {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
-        <div className="space-y-4">
+      {/* grid-cols-1 = minmax(0,1fr): bảng định lượng rộng cuộn trong khung riêng, không đẩy tràn trang */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-4">
           {(pkg.items ?? []).map((item) => (
             <ItemCard key={item.id} item={item} onChanged={invalidate} onError={onError} />
           ))}
@@ -174,7 +176,8 @@ export default function PackageDetail() {
           <div className="card">
             <div className="flex flex-wrap items-center gap-2 px-4 py-3">
               <input
-                className="input max-w-xs"
+                aria-label="Tên hạng mục mới"
+                className="input sm:max-w-xs"
                 placeholder="Tên hạng mục mới (VD: Cổng hoa)"
                 value={newItemName}
                 onChange={(e) => setNewItemName(e.target.value)}
@@ -187,7 +190,7 @@ export default function PackageDetail() {
                 disabled={!newItemName.trim() || addItem.isPending}
                 onClick={() => addItem.mutate(newItemName.trim())}
               >
-                <Plus className="h-4 w-4" /> Thêm hạng mục
+                <Plus className="size-4" /> Thêm hạng mục
               </button>
             </div>
           </div>
@@ -197,7 +200,7 @@ export default function PackageDetail() {
           <div className="card">
             <div className="card-head">
               <h2 className="card-title">Tổng hợp cả gói</h2>
-              <span className="text-xs text-zinc-400">{totals.length} loại</span>
+              <span className="card-meta tabular-nums">{totals.length} loại</span>
             </div>
             {totals.length === 0 ? (
               <Empty icon={<Leaf />}>Chưa có định lượng nào.</Empty>
@@ -207,15 +210,15 @@ export default function PackageDetail() {
                   <tbody>
                     {totals.map((t) => (
                       <tr key={`${t.name}-${t.perTable}`}>
-                        <td className="text-sm">
+                        <td>
                           {t.name}
                           {t.perTable && (
-                            <span className="ml-1.5 text-[11px] text-brand-600">theo bàn</span>
+                            <span className="badge ml-1.5 bg-brand-50 px-1.5 text-brand-700">theo bàn</span>
                           )}
                         </td>
-                        <td className="w-24 whitespace-nowrap text-right text-sm tabular-nums">
-                          <strong>{num(t.qty)}</strong>{' '}
-                          <span className="text-xs text-zinc-400">
+                        <td className="num w-24">
+                          <strong className="font-semibold">{num(t.qty)}</strong>{' '}
+                          <span className="unit">
                             {t.unit}
                             {t.perTable ? '/bàn' : ''}
                           </span>
@@ -226,7 +229,7 @@ export default function PackageDetail() {
                 </table>
               </div>
             )}
-            <p className="border-t border-zinc-100 px-4 py-2.5 text-[11px] leading-relaxed text-zinc-500">
+            <p className="card-foot">
               Các dòng đánh dấu <em>phương án thay thế</em> không được cộng vào tổng. Dòng{' '}
               <em>theo bàn</em> ghi định lượng cho một bàn — số thực tế phụ thuộc số bàn của từng lịch tiệc.
             </p>
@@ -289,12 +292,12 @@ function ItemCard({
     <div className="card">
       <div className="card-head">
         <InlineInput
-          className="input input-sm max-w-xs font-semibold"
+          className="input input-sm min-w-0 flex-1 font-semibold sm:max-w-xs"
           value={item.name}
           onCommit={(v) => v.trim() && updateItem.mutate({ name: v.trim() })}
         />
         <div className="flex items-center gap-2">
-          <span className="text-xs text-zinc-400">{rows.length} dòng</span>
+          <span className="card-meta tabular-nums">{rows.length} dòng</span>
           <ConfirmButton message={`Xoá hạng mục "${item.name}"?`} onConfirm={() => removeItem.mutate()}>
             Xoá hạng mục
           </ConfirmButton>
@@ -302,8 +305,8 @@ function ItemCard({
       </div>
 
       {rows.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="table min-w-[600px]">
+        <div className="table-scroll">
+          <table className="table min-w-[640px]">
             <thead>
               <tr>
                 <th className="w-28">Số lượng</th>
@@ -315,7 +318,7 @@ function ItemCard({
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.id} className={row.is_optional ? 'text-zinc-400 italic' : undefined}>
+                <tr key={row.id} className={row.is_optional ? 'text-ink-muted italic' : undefined}>
                   <td>
                     <div className="flex items-center gap-1">
                       <InlineInput
@@ -326,7 +329,7 @@ function ItemCard({
                         value={row.quantity}
                         onCommit={(v) => updateRow.mutate({ rowId: row.id, patch: { quantity: Number(v) || 0 } })}
                       />
-                      <span className="whitespace-nowrap text-xs text-zinc-400">
+                      <span className="unit whitespace-nowrap">
                         {row.flower_unit}
                         {row.per_table === 1 ? '/bàn' : ''}
                       </span>
@@ -340,10 +343,10 @@ function ItemCard({
                   </td>
                   <td>{row.flower_category && <CategoryBadge category={row.flower_category} />}</td>
                   <td>
-                    <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap text-xs text-zinc-600">
+                    <label className="flex min-h-7 cursor-pointer items-center gap-2 text-xs whitespace-nowrap text-ink-muted pointer-coarse:min-h-11">
                       <input
                         type="checkbox"
-                        className="h-3.5 w-3.5 rounded border-zinc-300 accent-brand-600"
+                        className="checkbox"
                         checked={row.per_table === 1}
                         onChange={(e) =>
                           updateRow.mutate({ rowId: row.id, patch: { per_table: e.target.checked } as any })
@@ -353,10 +356,10 @@ function ItemCard({
                         Theo số bàn
                       </span>
                     </label>
-                    <label className="mt-1 flex cursor-pointer items-center gap-2 whitespace-nowrap text-xs text-zinc-600">
+                    <label className="flex min-h-7 cursor-pointer items-center gap-2 text-xs whitespace-nowrap text-ink-muted pointer-coarse:min-h-11">
                       <input
                         type="checkbox"
-                        className="h-3.5 w-3.5 rounded border-zinc-300 accent-brand-600"
+                        className="checkbox"
                         checked={row.is_optional === 1}
                         onChange={(e) =>
                           updateRow.mutate({ rowId: row.id, patch: { is_optional: e.target.checked } as any })
@@ -367,11 +370,11 @@ function ItemCard({
                   </td>
                   <td className="text-right">
                     <button
-                      className="btn-ghost btn-sm text-red-600"
+                      className="btn-ghost btn-sm btn-icon text-danger hover:bg-danger-soft hover:text-danger"
                       onClick={() => removeRow.mutate(row.id)}
                       aria-label="Xóa"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="size-4" />
                     </button>
                   </td>
                 </tr>
@@ -381,10 +384,10 @@ function ItemCard({
         </div>
       )}
 
-      <div className="border-t border-zinc-100 px-4 py-2.5">
+      <div className="border-t border-line-soft px-4 py-2.5">
         {adding ? (
           <div className="flex items-center gap-2">
-            <div className="max-w-xs flex-1">
+            <div className="min-w-0 flex-1 sm:max-w-xs">
               <FlowerPicker
                 value={null}
                 autoFocus
@@ -398,8 +401,8 @@ function ItemCard({
             </button>
           </div>
         ) : (
-          <button className="btn-ghost btn-sm text-brand-600" onClick={() => setAdding(true)}>
-            <Plus className="h-3.5 w-3.5" /> Thêm dòng định lượng
+          <button className="btn-ghost btn-sm text-primary-ink" onClick={() => setAdding(true)}>
+            <Plus className="size-3.5" aria-hidden="true" /> Thêm dòng định lượng
           </button>
         )}
       </div>

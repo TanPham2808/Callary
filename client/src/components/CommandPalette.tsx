@@ -141,18 +141,19 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-[12vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-ink/40 p-4 pt-[12vh]"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-lg border border-line bg-surface shadow-overlay"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2 border-b border-zinc-200 px-4">
-          <Search className="h-4 w-4 shrink-0 text-zinc-400" />
+        <div className="flex items-center gap-2 border-b border-line px-4">
+          <Search className="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
           <input
             autoFocus
-            className="w-full bg-transparent py-3.5 text-sm outline-none placeholder:text-zinc-400"
+            aria-label="Tìm nhanh"
+            className="w-full bg-transparent py-3.5 text-sm outline-none placeholder:text-ink-faint"
             placeholder="Tìm tiệc, gói trang trí, loại hoa… (gõ không dấu cũng được)"
             value={raw}
             onChange={(e) => setRaw(e.target.value)}
@@ -171,15 +172,15 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               }
             }}
           />
-          <kbd className="shrink-0 rounded border border-zinc-200 px-1.5 py-0.5 text-[10px] text-zinc-400">Esc</kbd>
+          <kbd className="kbd shrink-0">Esc</kbd>
         </div>
 
         <div ref={listRef} className="max-h-[55vh] overflow-y-auto py-1">
           {query && search.isFetching && items.length === 0 && (
-            <div className="px-4 py-6 text-center text-sm text-zinc-400">Đang tìm…</div>
+            <div role="status" className="px-4 py-6 text-center text-sm text-ink-muted">Đang tìm…</div>
           )}
           {query && !search.isFetching && items.length === 0 && (
-            <div className="px-4 py-6 text-center text-sm text-zinc-500">
+            <div className="px-4 py-6 text-center text-sm text-ink-muted">
               Không tìm thấy gì khớp với “{query}”
             </div>
           )}
@@ -190,36 +191,36 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             return (
               <div key={item.key}>
                 {showGroup && (
-                  <div className="px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
+                  <div className="px-4 pt-2 pb-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">
                     {item.group}
                   </div>
                 )}
                 <button
                   data-active={i === highlight}
-                  className={`flex w-full items-center gap-3 px-4 py-2 text-left text-sm transition ${
-                    i === highlight ? 'bg-brand-50 text-brand-900' : 'hover:bg-zinc-50'
+                  className={`flex min-h-10 w-full items-center gap-3 px-4 py-2 text-left text-sm transition-colors pointer-coarse:min-h-11 ${
+                    i === highlight ? 'bg-brand-50 text-brand-900' : 'hover:bg-subtle'
                   }`}
                   onMouseEnter={() => setHighlight(i)}
                   onClick={() => go(item)}
                 >
                   <item.icon
-                    className={`h-4 w-4 shrink-0 ${i === highlight ? 'text-brand-600' : 'text-zinc-400'}`}
+                    className={`size-4 shrink-0 ${i === highlight ? 'text-primary' : 'text-ink-faint'}`}
                   />
                   <span className="flex-1 truncate font-medium">{item.label}</span>
-                  {item.hint && <span className="shrink-0 text-xs text-zinc-400">{item.hint}</span>}
+                  {item.hint && <span className="shrink-0 text-xs text-ink-muted">{item.hint}</span>}
                 </button>
               </div>
             )
           })}
         </div>
 
-        <div className="flex items-center gap-3 border-t border-zinc-200 bg-zinc-50 px-4 py-2 text-[11px] text-zinc-400">
+        <div className="flex flex-wrap items-center gap-3 border-t border-line bg-subtle px-4 py-2 text-xs text-ink-muted">
           <span>
-            <kbd className="rounded border border-zinc-200 bg-white px-1">↑</kbd>{' '}
-            <kbd className="rounded border border-zinc-200 bg-white px-1">↓</kbd> di chuyển
+            <kbd className="kbd px-1 py-0">↑</kbd>{' '}
+            <kbd className="kbd px-1 py-0">↓</kbd> di chuyển
           </span>
           <span>
-            <kbd className="rounded border border-zinc-200 bg-white px-1">↵</kbd> mở
+            <kbd className="kbd px-1 py-0">↵</kbd> mở
           </span>
           <span className="ml-auto">Ctrl + K để mở lại</span>
         </div>

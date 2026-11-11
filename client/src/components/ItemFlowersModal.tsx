@@ -107,7 +107,7 @@ export function ItemFlowersModal({
       }
     >
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="text-sm text-zinc-500">{eventTitle}</span>
+        <span className="text-sm text-ink-muted">{eventTitle}</span>
         <div className="ml-auto flex gap-2">
           <button className="btn-ghost btn-sm" disabled={toggle.isPending} onClick={() => setAll(true)}>
             Chọn hết
@@ -118,12 +118,12 @@ export function ItemFlowersModal({
         </div>
       </div>
 
-      <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+      <p className="mb-3 rounded-md border border-gold-200 bg-gold-50 px-3 py-2 text-xs leading-relaxed text-gold-800">
         Bỏ một loại hoa là bỏ khỏi <strong>cả tiệc</strong> — mọi hạng mục cùng dùng loại đó đều
         không lấy nữa. Muốn giảm số lượng thay vì bỏ hẳn thì dùng <strong>Điều chỉnh linh động</strong>.
       </p>
 
-      <div className="divide-y divide-zinc-100">
+      <div className="divide-y divide-line-soft">
         {flowers.map((f) => {
           // Một dòng có thể vừa là phương án thay thế vừa dùng ở hạng mục khác
           // (ví dụ TWISTING: Tú cầu xanh dương ở 3 hạng mục, cả 3 dòng đều
@@ -141,23 +141,23 @@ export function ItemFlowersModal({
           return (
             <label
               key={f.id}
-              className={`flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-0.5 py-2 text-sm ${f.is_excluded ? 'text-zinc-400' : ''}`}
+              className={`flex min-h-10 cursor-pointer flex-wrap items-center gap-x-3 gap-y-0.5 py-2 text-sm pointer-coarse:min-h-11 ${f.is_excluded ? 'text-ink-faint' : ''}`}
             >
               <input
                 type="checkbox"
-                className="h-4 w-4 shrink-0 rounded border-zinc-300 accent-brand-600"
+                className="checkbox"
                 checked={!f.is_excluded}
                 disabled={toggle.isPending}
                 onChange={(e) => setOne(f, e.target.checked)}
               />
               <span className="min-w-0 flex-1 truncate">{f.flower_name}</span>
-              <span className="shrink-0 text-zinc-500">
+              <span className="shrink-0 text-ink-muted tabular-nums">
                 {num(f.quantity)} {f.flower_unit}
                 {f.per_table ? '/bàn' : ''}
               </span>
               {notes.length > 0 && (
                 <span
-                  className="w-full pl-7 text-xs text-zinc-400 sm:w-52 sm:pl-0 sm:text-right"
+                  className="w-full pl-7 text-xs text-ink-faint sm:w-52 sm:pl-0 sm:text-right"
                   title={noteTitle}
                 >
                   {notes.join(' · ')}
@@ -166,7 +166,7 @@ export function ItemFlowersModal({
             </label>
           )
         })}
-        {flowers.length === 0 && <p className="py-3 text-sm text-zinc-400">Hạng mục này chưa có định lượng nào.</p>}
+        {flowers.length === 0 && <p className="py-3 text-sm text-ink-faint">Hạng mục này chưa có định lượng nào.</p>}
       </div>
     </Modal>
   )
