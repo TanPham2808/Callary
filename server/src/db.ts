@@ -165,9 +165,38 @@ function normalizePackageQuantities() {
   db.prepare('UPDATE event_packages SET quantity = 1 WHERE quantity <> 1').run()
 }
 
-/** Bọc một hàm trong transaction. */
+/**
+ * Bọc một hàm trong transaction.
+ *
+ * [chẩn đoán] `db.transaction()` của libsql-js chạy BEGIN / COMMIT / ROLLBACK
+ * bằng tay; nếu ROLLBACK cũng lỗi thì lỗi của ROLLBACK ném ra và lỗi gốc bị
+ * nuốt mất. Ghi lại cả hai để truy ra vì sao kết nối replica kẹt trạng thái
+ * `Txn` (lỗi InvalidParserState("Txn") / Hrana "stream not found").
+ */
 export function tx<T>(fn: () => T): T {
-  return db.transaction(fn)()
+  let fnError: unknown
+  const wrapped = () => {
+    try {
+      return fn()
+    } catch (err) {
+      fnError = err
+      throw err
+    }
+  }
+  try {
+    return db.transaction(wrapped)()
+  } catch (err) {
+    if (fnError === undefined) {
+      console.error('[callary][diag] tx: BEGIN hoặc COMMIT lỗi', { inTransaction: db.inTransaction, err })
+    } else if (err !== fnError) {
+      console.error('[callary][diag] tx: ROLLBACK lỗi, che mất lỗi gốc', {
+        inTransaction: db.inTransaction,
+        original: fnError,
+        rollback: err,
+      })
+    }
+    throw err
+  }
 }
 
 export function getSetting<T>(key: string, fallback: T): T {

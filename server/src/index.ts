@@ -3,7 +3,7 @@ import express from 'express'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { getSessionUser, seedAuthFromEnv } from './auth.ts'
-import { migrate, ROOT_DIR, DB_MODE, DB_TARGET, getSetting } from './db.ts'
+import { migrate, db, ROOT_DIR, DB_MODE, DB_TARGET, getSetting } from './db.ts'
 import { seedCatalogFromSnapshot } from './seed/seed-snapshot.ts'
 import authRouter from './routes/auth.ts'
 import flowersRouter from './routes/flowers.ts'
@@ -26,6 +26,36 @@ const app = express()
 // cookie đăng nhập được gắn cờ Secure khi thực sự chạy qua HTTPS.
 app.set('trust proxy', 1)
 app.use(express.json({ limit: '5mb' }))
+
+/**
+ * [chẩn đoán] Bắt request làm kết nối libsql kẹt trong transaction.
+ *
+ * Ở chế độ replica, `db.inTransaction` phản ánh trạng thái libsql tự nhớ phía
+ * client: true nghĩa là nó tin còn một transaction mở trên Turso. Khi đó lệnh
+ * BEGIN kế tiếp nổ InvalidParserState("Txn"), còn lệnh đọc bị đẩy lên một Hrana
+ * stream đã hết hạn ("stream not found"). Chỉ log lúc trạng thái đổi để không
+ * spam log khi đã kẹt.
+ */
+let diagStuck = false
+app.use((req, res, next) => {
+  const started = Date.now()
+  if (db.inTransaction && !diagStuck) {
+    diagStuck = true
+    console.error(`[callary][diag] Kẹt transaction TRƯỚC khi chạy ${req.method} ${req.originalUrl}`)
+  }
+  res.on('finish', () => {
+    const stuck = db.inTransaction
+    if (stuck && !diagStuck) {
+      console.error(
+        `[callary][diag] ${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - started}ms) để lại transaction mở`,
+      )
+    } else if (!stuck && diagStuck) {
+      console.error(`[callary][diag] Hết kẹt transaction sau ${req.method} ${req.originalUrl} -> ${res.statusCode}`)
+    }
+    diagStuck = stuck
+  })
+  next()
+})
 
 /**
  * Trước mỗi lời gọi API, đảm bảo các sự kiện đã qua ngày được chuyển sang
@@ -73,10 +103,10 @@ if (existsSync(distDir)) {
   })
 }
 
-app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+app.use((err: any, req: express.Request, res: express.Response, _next: express.NextFunction) => {
   const status = err?.status ?? 500
   const message = err?.message ?? 'Lỗi máy chủ'
-  if (status >= 500) console.error(err)
+  if (status >= 500) console.error(`[callary] ${req.method} ${req.originalUrl} (inTransaction=${db.inTransaction})`, err)
   res.status(status).json({ error: message, details: err?.details })
 })
 
