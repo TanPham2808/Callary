@@ -237,27 +237,6 @@ export function tx<T>(fn: () => T): T {
 }
 
 /**
- * Cho mọi lệnh ghi đơn lẻ (`stmt.run()` gọi ngoài `tx()`) tự chạy trong `tx()`.
- *
- * Lý do: ở chế độ replica, lệnh ghi đơn lẻ dính lỗi sync thì ĐÃ LƯU trên Turso
- * mà vẫn ném lỗi — người dùng bấm lại là trùng, và `lastInsertRowid` cũng mất.
- * Chạy trong `tx()` thì mọi trường hợp đều rõ ràng: sync lỗi sau lệnh ghi →
- * rollback, báo lỗi thật (chưa lưu); sau COMMIT → đã lưu, trả kết quả bình thường.
- *
- * Chỉ server gọi (index.ts). Script seed / turso:push không gọi: push chép từng
- * dòng, bọc thêm BEGIN/COMMIT sẽ nhân ba số round trip lên Turso.
- */
-export function wrapSingleWritesInTx(): void {
-  const rawPrepare = db.prepare.bind(db)
-  db.prepare = ((sql: string) => {
-    const stmt = rawPrepare(sql)
-    const rawRun = stmt.run.bind(stmt)
-    stmt.run = (...params) => (db.inTransaction ? rawRun(...params) : tx(() => rawRun(...params)))
-    return stmt
-  }) as typeof db.prepare
-}
-
-/**
  * Gọi ở đầu mỗi request. Code đều đồng bộ nên lúc này không thể có transaction
  * hợp lệ nào đang chạy — còn transaction mở tức là một request trước đã bỏ dở.
  *

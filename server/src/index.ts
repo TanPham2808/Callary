@@ -3,7 +3,7 @@ import express from 'express'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { getSessionUser, seedAuthFromEnv } from './auth.ts'
-import { migrate, db, recoverStuckTransaction, wrapSingleWritesInTx, ROOT_DIR, DB_MODE, DB_TARGET, getSetting } from './db.ts'
+import { migrate, db, recoverStuckTransaction, ROOT_DIR, DB_MODE, DB_TARGET, getSetting } from './db.ts'
 import { seedCatalogFromSnapshot } from './seed/seed-snapshot.ts'
 import authRouter from './routes/auth.ts'
 import flowersRouter from './routes/flowers.ts'
@@ -19,7 +19,6 @@ migrate()
 seedCatalogFromSnapshot()
 seedAuthFromEnv()
 ensurePastEventsDone()
-wrapSingleWritesInTx() // sau các bước khởi động — xem chú thích trong db.ts
 
 const app = express()
 // PaaS (Render/Railway/...) terminate TLS ở edge rồi forward HTTP vào app —
