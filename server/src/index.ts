@@ -3,7 +3,7 @@ import express from 'express'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { getSessionUser, seedAuthFromEnv } from './auth.ts'
-import { migrate, db, ROOT_DIR, DB_MODE, DB_TARGET, getSetting } from './db.ts'
+import { migrate, db, recoverStuckTransaction, wrapSingleWritesInTx, ROOT_DIR, DB_MODE, DB_TARGET, getSetting } from './db.ts'
 import { seedCatalogFromSnapshot } from './seed/seed-snapshot.ts'
 import authRouter from './routes/auth.ts'
 import flowersRouter from './routes/flowers.ts'
@@ -19,6 +19,7 @@ migrate()
 seedCatalogFromSnapshot()
 seedAuthFromEnv()
 ensurePastEventsDone()
+wrapSingleWritesInTx() // sau các bước khởi động — xem chú thích trong db.ts
 
 const app = express()
 // PaaS (Render/Railway/...) terminate TLS ở edge rồi forward HTTP vào app —
@@ -28,31 +29,31 @@ app.set('trust proxy', 1)
 app.use(express.json({ limit: '5mb' }))
 
 /**
- * [chẩn đoán] Bắt request làm kết nối libsql kẹt trong transaction.
+ * Lưới an toàn cho kết nối libsql bị kẹt trong transaction (xem `tx()` ở db.ts).
  *
- * Ở chế độ replica, `db.inTransaction` phản ánh trạng thái libsql tự nhớ phía
- * client: true nghĩa là nó tin còn một transaction mở trên Turso. Khi đó lệnh
- * BEGIN kế tiếp nổ InvalidParserState("Txn"), còn lệnh đọc bị đẩy lên một Hrana
- * stream đã hết hạn ("stream not found"). Chỉ log lúc trạng thái đổi để không
- * spam log khi đã kẹt.
+ * Ở chế độ replica, kẹt `Txn` làm mọi lần ghi nổ InvalidParserState("Txn"),
+ * và khi Turso đã đóng stream thì cả lệnh đọc cũng nổ "stream not found" —
+ * toàn bộ API chết tới khi khởi động lại. Nên đầu mỗi request: thử ROLLBACK;
+ * không gỡ được thì trả 503 rồi thoát tiến trình để Render tự khởi động lại.
  */
-let diagStuck = false
 app.use((req, res, next) => {
-  const started = Date.now()
-  if (db.inTransaction && !diagStuck) {
-    diagStuck = true
-    console.error(`[callary][diag] Kẹt transaction TRƯỚC khi chạy ${req.method} ${req.originalUrl}`)
+  const state = recoverStuckTransaction()
+  if (state === 'recovered') {
+    console.error(`[callary] Đã gỡ transaction bị bỏ mở trước ${req.method} ${req.originalUrl}`)
+  } else if (state === 'fatal') {
+    console.error('[callary] Không gỡ được transaction kẹt — thoát để nền tảng khởi động lại tiến trình')
+    res.on('finish', () => process.exit(1))
+    res.status(503).json({ error: 'Máy chủ đang khởi động lại, vui lòng thử lại sau ít phút' })
+    return
   }
+
+  const started = Date.now()
   res.on('finish', () => {
-    const stuck = db.inTransaction
-    if (stuck && !diagStuck) {
+    if (db.inTransaction) {
       console.error(
-        `[callary][diag] ${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - started}ms) để lại transaction mở`,
+        `[callary] ${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - started}ms) để lại transaction mở`,
       )
-    } else if (!stuck && diagStuck) {
-      console.error(`[callary][diag] Hết kẹt transaction sau ${req.method} ${req.originalUrl} -> ${res.statusCode}`)
     }
-    diagStuck = stuck
   })
   next()
 })

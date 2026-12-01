@@ -166,37 +166,114 @@ function normalizePackageQuantities() {
 }
 
 /**
+ * Ở chế độ replica, mỗi lệnh ghi đẩy lên Turso xong thì libsql tự sync để kéo
+ * dữ liệu mới về file local. Lỗi `Sync(...)` (thường là `IncompleteMessage` do
+ * kết nối HTTP rảnh bị đóng) nghĩa là LỆNH ĐÃ CHẠY XONG trên Turso, chỉ bước
+ * kéo về là hỏng.
+ */
+function isSyncError(err: unknown): boolean {
+  return err instanceof Error && err.message.startsWith('Sync(')
+}
+
+/** ROLLBACK nếu còn transaction mở; lỗi của ROLLBACK chỉ ghi log để không che lỗi gốc. */
+function rollbackQuietly(reason: string, cause: unknown) {
+  if (!db.inTransaction) return
+  try {
+    db.exec('ROLLBACK')
+  } catch (err) {
+    console.error(`[callary] tx: ROLLBACK sau khi ${reason} cũng lỗi`, {
+      inTransaction: db.inTransaction,
+      cause,
+      rollback: err,
+    })
+  }
+}
+
+/**
  * Bọc một hàm trong transaction.
  *
- * [chẩn đoán] `db.transaction()` của libsql-js chạy BEGIN / COMMIT / ROLLBACK
- * bằng tay; nếu ROLLBACK cũng lỗi thì lỗi của ROLLBACK ném ra và lỗi gốc bị
- * nuốt mất. Ghi lại cả hai để truy ra vì sao kết nối replica kẹt trạng thái
- * `Txn` (lỗi InvalidParserState("Txn") / Hrana "stream not found").
+ * Tự chạy BEGIN / COMMIT / ROLLBACK thay vì dùng `db.transaction()` của
+ * libsql-js, vì bản đó gọi BEGIN nằm ngoài try: ở chế độ replica, BEGIN có thể
+ * đã mở transaction trên Turso rồi mới báo lỗi `Sync(...)`, và không ai
+ * ROLLBACK — kết nối kẹt ở trạng thái `Txn`, mọi lần ghi sau nổ
+ * InvalidParserState("Txn"), rồi khi Turso đóng stream thì mọi request nổ
+ * "stream not found" (sự cố prod 01/12/2026).
  */
 export function tx<T>(fn: () => T): T {
-  let fnError: unknown
-  const wrapped = () => {
-    try {
-      return fn()
-    } catch (err) {
-      fnError = err
-      throw err
-    }
-  }
   try {
-    return db.transaction(wrapped)()
+    db.exec('BEGIN')
   } catch (err) {
-    if (fnError === undefined) {
-      console.error('[callary][diag] tx: BEGIN hoặc COMMIT lỗi', { inTransaction: db.inTransaction, err })
-    } else if (err !== fnError) {
-      console.error('[callary][diag] tx: ROLLBACK lỗi, che mất lỗi gốc', {
-        inTransaction: db.inTransaction,
-        original: fnError,
-        rollback: err,
-      })
-    }
+    console.error('[callary] tx: BEGIN lỗi', { inTransaction: db.inTransaction, err })
+    rollbackQuietly('BEGIN lỗi', err)
     throw err
   }
+
+  let result: T
+  try {
+    result = fn()
+  } catch (err) {
+    rollbackQuietly('lỗi trong transaction', err)
+    throw err
+  }
+
+  try {
+    db.exec('COMMIT')
+  } catch (err) {
+    // COMMIT đã lưu trên Turso, chỉ sync về là hỏng: báo lỗi lúc này khiến
+    // người dùng bấm lại và tạo bản ghi trùng. Sync lại để đọc thấy dữ liệu mới.
+    if (!db.inTransaction && isSyncError(err)) {
+      console.error('[callary] tx: COMMIT đã lưu nhưng sync về replica lỗi — coi là thành công', err)
+      try {
+        db.sync()
+      } catch (syncErr) {
+        console.error('[callary] tx: sync lại sau COMMIT cũng lỗi', syncErr)
+      }
+      return result
+    }
+    rollbackQuietly('COMMIT lỗi', err)
+    throw err
+  }
+  return result
+}
+
+/**
+ * Cho mọi lệnh ghi đơn lẻ (`stmt.run()` gọi ngoài `tx()`) tự chạy trong `tx()`.
+ *
+ * Lý do: ở chế độ replica, lệnh ghi đơn lẻ dính lỗi sync thì ĐÃ LƯU trên Turso
+ * mà vẫn ném lỗi — người dùng bấm lại là trùng, và `lastInsertRowid` cũng mất.
+ * Chạy trong `tx()` thì mọi trường hợp đều rõ ràng: sync lỗi sau lệnh ghi →
+ * rollback, báo lỗi thật (chưa lưu); sau COMMIT → đã lưu, trả kết quả bình thường.
+ *
+ * Chỉ server gọi (index.ts). Script seed / turso:push không gọi: push chép từng
+ * dòng, bọc thêm BEGIN/COMMIT sẽ nhân ba số round trip lên Turso.
+ */
+export function wrapSingleWritesInTx(): void {
+  const rawPrepare = db.prepare.bind(db)
+  db.prepare = ((sql: string) => {
+    const stmt = rawPrepare(sql)
+    const rawRun = stmt.run.bind(stmt)
+    stmt.run = (...params) => (db.inTransaction ? rawRun(...params) : tx(() => rawRun(...params)))
+    return stmt
+  }) as typeof db.prepare
+}
+
+/**
+ * Gọi ở đầu mỗi request. Code đều đồng bộ nên lúc này không thể có transaction
+ * hợp lệ nào đang chạy — còn transaction mở tức là một request trước đã bỏ dở.
+ *
+ *   clean     — không kẹt
+ *   recovered — đã ROLLBACK được
+ *   fatal     — ROLLBACK cũng lỗi (stream trên Turso đã chết); libsql không tự
+ *               thoát ra được, chỉ khởi động lại tiến trình mới hết
+ */
+export function recoverStuckTransaction(): 'clean' | 'recovered' | 'fatal' {
+  if (!db.inTransaction) return 'clean'
+  try {
+    db.exec('ROLLBACK')
+  } catch (err) {
+    console.error('[callary] Gỡ transaction kẹt: ROLLBACK lỗi', err)
+  }
+  return db.inTransaction ? 'fatal' : 'recovered'
 }
 
 export function getSetting<T>(key: string, fallback: T): T {
