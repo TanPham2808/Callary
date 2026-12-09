@@ -1,6 +1,7 @@
 import { db } from '../db.ts'
 import { notExcludedSql } from './event-flowers.ts'
 import { round } from '../lib/text.ts'
+import { addDays, todayLocal } from '../lib/date.ts'
 import type {
   DailyStat,
   FlowerCategory,
@@ -19,6 +20,8 @@ export interface CalcOptions {
   useStock?: boolean
   /** Có tính các dòng "Hoặc..." (phương án thay thế) vào tổng hay không. Mặc định: không. */
   includeOptional?: boolean
+  /** Bỏ qua cả tiệc "Đã xong" (dùng khi tính phần tồn kho đã dành cho các tiệc trước). */
+  pendingOnly?: boolean
 }
 
 interface RawRow {
@@ -61,9 +64,9 @@ function orderFactor(orderUnit: string | null, factor: number, unit: string): nu
  * Số cần mua được quy đổi sang đơn vị mua của nhà cung cấp ở bước cuối.
  */
 export function computeRequirement(from: string, to: string, opts: CalcOptions = {}): RequirementResult {
-  const { eventId, hall, useStock = true, includeOptional = false } = opts
+  const { eventId, hall, useStock = true, includeOptional = false, pendingOnly = false } = opts
 
-  const where: string[] = [`e.status <> 'HUY'`]
+  const where: string[] = [pendingOnly ? `e.status NOT IN ('HUY', 'DA_XONG')` : `e.status <> 'HUY'`]
   const params: any[] = []
   if (eventId) {
     where.push('e.id = ?')
@@ -163,7 +166,7 @@ export function computeRequirement(from: string, to: string, opts: CalcOptions =
   for (const r of perTableRows) ensure(r).base = round(ensure(r).base + (r.qty ?? 0))
   for (const r of adjRows) ensure(r).adjustment = round(r.qty ?? 0)
 
-  const stock = useStock ? loadStock() : new Map<number, number>()
+  const stock = useStock ? availableStock(from, includeOptional) : new Map<number, number>()
 
   const rows = [...map.values()]
   for (const row of rows) {
@@ -193,6 +196,35 @@ export function computeRequirement(from: string, to: string, opts: CalcOptions =
     ),
     ordered: isOrderedBatch(from, to),
   }
+}
+
+/**
+ * Tồn kho còn dùng được cho khoảng ngày bắt đầu từ `from`.
+ *
+ * Kho là một khối dùng chung, các tiệc lấy theo thứ tự ngày: tiệc trước lấy
+ * trước. Nên khi xem từ ngày D, phải trừ đi nhu cầu của các tiệc chưa xong từ
+ * hôm nay đến D−1 (mọi sảnh, vì kho không chia theo sảnh). Nhờ vậy xem riêng
+ * từng ngày hay xem gộp cả khoảng đều ra cùng một số cần mua.
+ *
+ * Tiệc "Đã xong" và tiệc huỷ không giữ phần nào: số trong kho là số thực tế
+ * sau khi đã dùng. Cũng vì vậy xem một ngày đã qua thì không trừ gì thêm.
+ */
+function availableStock(from: string, includeOptional: boolean): Map<number, number> {
+  const stock = loadStock()
+  const today = todayLocal()
+  if (from <= today) return stock
+
+  const earlier = computeRequirement(today, addDays(from, -1), {
+    useStock: false,
+    includeOptional,
+    pendingOnly: true,
+  })
+  for (const row of earlier.rows) {
+    const cur = stock.get(row.flower_id)
+    if (cur === undefined) continue
+    stock.set(row.flower_id, Math.max(0, cur - Math.max(0, row.need)))
+  }
+  return stock
 }
 
 function loadStock(): Map<number, number> {

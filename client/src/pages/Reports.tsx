@@ -266,7 +266,7 @@ export default function Reports() {
               <div className="card-head">
                 <h2 className="card-title">Chi tiết theo loại hoa</h2>
                 <span className="card-meta">
-                  Cần mua = Nhu cầu − Tồn kho · Đặt NCC làm tròn lên nguyên đơn vị mua · {rows.length} dòng
+                  Cần mua = Nhu cầu − Tồn kho (đã trừ phần dành cho tiệc các ngày trước) · Đặt NCC làm tròn lên nguyên đơn vị mua · {rows.length} dòng
                 </span>
               </div>
               <div className="max-h-[65vh] overflow-auto">
